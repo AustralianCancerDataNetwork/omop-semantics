@@ -11,7 +11,7 @@ runtime = ShapeRuntime.from_yaml_paths(
 )
 ```
 
-## 1. Stroke screening
+## Worked example 1: a stroke screening question
 
 A form asks whether the participant has had a stroke. Use `criteria_gate_condition` to produce a condition on a yes answer. This form stores yes as `"1"` and no as `"0"`, so put those codes in the binding.
 
@@ -37,7 +37,7 @@ The condition row comes back with a `deferred` domain check. Supply a vocabulary
 
 The packaged shape leaves the event date unset. To supply one, copy the shape into a site file under the same name and give the condition row an [event date source](projection-authoring.md#dates-visits-and-care-sites).
 
-## 2. Body weight in kilograms or pounds
+## Worked example 2: body weight in kilograms or pounds
 
 A clinic records weights in kilograms or pounds. The `body_weight` shape accepts units from the body-size set and converts pounds to kilograms for storage.
 
@@ -94,7 +94,7 @@ Both projected measurements use `measurement_date` 2026-03-04 and `visit_occurre
 
 Centimetres pass the `allowed` check because they are in the body-size set. The shape gives no conversion from centimetres to kilograms, so `172 cm` produces an `invalid_input` issue on `unit_concept_id`. Apply any rounding required by the warehouse in the loader.
 
-## 3. A diagnosis with its tumour size
+## Worked example 3: the cancer diagnosis shape
 
 The shape for the [diagnosis form](projection.md) defines two rows. The `condition_with_status` profile has a slot for diagnosis status, and the `measurement_numeric_with_unit` profile holds the tumour size and its unit.
 
@@ -212,46 +212,9 @@ result = runtime.project(diagnosis, {
 
 The SHA-256 digest under `maps` identifies the contents of the status map used for this record.
 
-### Writing the link
+The [overview](projection.md#example-a-cancer-diagnosis-form) gives the results for this shape when parts of the record are missing or malformed. [Columns filled by the loader](projection.md#columns-filled-by-the-loader) shows how the loader turns the link into `measurement_event_id`.
 
-The `measurement` link mechanism declares two fields on the measurement row. The target in the result, `{"row": "diagnosis"}`, refers to the projected condition by name. The loader uses the condition's assigned ID to fill `measurement_event_id`.
-
-```mermaid
-flowchart LR
-    accTitle: Linking a measurement to an inserted condition
-    accDescr: The loader inserts the condition row and gets its ID. It then writes that ID into measurement_event_id, and the field concept 1147127 into meas_event_field_concept_id, before inserting the measurement.
-    Cond["Insert the <b>diagnosis</b> row<br/>condition_occurrence_id = 88001"] --> Fill["Fill the link on <b>tumour_size</b><br/>measurement_event_id = 88001<br/>meas_event_field_concept_id = 1147127"]
-    Fill --> Meas["Insert the <b>tumour_size</b> row"]
-```
-
-The target table determines the registered field concept. Here `meas_event_field_concept_id` is 1147127, which identifies `measurement_event_id` as a `condition_occurrence_id`.
-
-### Missing date and tumour size
-
-Use the same binding for a record with a blank diagnosis date, an unmapped status and no tumour size.
-
-```python
-runtime.project(diagnosis, {
-    "dx_concept": 4112853,
-    "dx_date": "",                 # blank
-    "visit_date": "2026-03-04",
-    "visit_id": 1207,
-    "dx_status": "provisional",    # not in the status map
-    "size_concept": 3018102,
-    "tumour_size": None,           # not recorded
-    "size_unit": 8582,
-})
-```
-
-| Field or row | Result |
-| --- | --- |
-| `condition_start_date` | Falls back to the visit date, 2026-03-04 |
-| `condition_status_concept_id` | Unset, with an `unmapped_code` issue for `provisional` |
-| `tumour_size` | No measurement or link, with a `missing_input` issue on `value_as_number` |
-
-The result is `ok` because the diagnosis could be projected and the two issues concern optional fields or rows.
-
-## 4. A registry extract
+## Worked example 4: the diagnosis shape with a registry extract
 
 A hospital cancer registry has different column names and supplies the size and unit as text. Bind those columns to the same diagnosis shape.
 
@@ -279,9 +242,9 @@ runtime.project(registry, {
 })
 ```
 
-The row fields match those in the [diagnosis example](#3-a-diagnosis-with-its-tumour-size). Here the runtime reads `"2.4"` as a numeric value and `"8582"` as a concept ID. See [record values](projection-authoring.md#record-values) for the accepted formats.
+The row fields match those in the [diagnosis example](#worked-example-3-the-cancer-diagnosis-shape). Here the runtime reads `"2.4"` as a numeric value and `"8582"` as a concept ID. See [record values](projection-authoring.md#record-values) for the accepted formats.
 
-## 5. Checking a binding
+## Worked example 5: checking a binding
 
 Call `check_binding()` when saving or reviewing a binding to catch problems before projecting any records. This binding spells `answer` as `answr` and puts `"1"` in both code groups.
 

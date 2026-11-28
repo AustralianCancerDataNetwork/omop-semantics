@@ -170,24 +170,55 @@ def test_example_3_diagnosis_with_linked_tumour_size(runtime):
     ]
 
 
-def test_example_3_record_with_gaps(runtime):
-    result = runtime.project(
-        DIAGNOSIS,
-        FULL_RECORD | {"dx_date": "", "dx_status": "provisional", "tumour_size": None},
-    )
-    assert result.status == "ok"
-    assert [row["fields"] for row in result.to_dict()["rows"]] == [
-        {
-            "condition_concept_id": 4112853,
-            "condition_start_date": "2026-03-04",
-            "visit_occurrence_id": 1207,
-        }
-    ]
-    assert result.links == ()
-    assert [(i.row, i.slot, i.code) for i in result.issues] == [
-        ("diagnosis", "condition_status_concept_id", "unmapped_code"),
-        ("tumour_size", "value_as_number", "missing_input"),
-    ]
+@pytest.mark.parametrize(
+    ("change", "status", "row_ids", "link_count", "issues"),
+    [
+        ({}, "ok", ["diagnosis", "tumour_size"], 1, []),
+        (
+            {"dx_date": "", "tumour_size": None},
+            "ok",
+            ["diagnosis"],
+            0,
+            [("tumour_size", "value_as_number", "missing_input")],
+        ),
+        (
+            {"dx_status": "provisional"},
+            "ok",
+            ["diagnosis", "tumour_size"],
+            1,
+            [("diagnosis", "condition_status_concept_id", "unmapped_code")],
+        ),
+        (
+            {"dx_concept": None},
+            "partial",
+            ["tumour_size"],
+            0,
+            [
+                ("diagnosis", "condition_concept_id", "missing_input"),
+                ("tumour_size", "measurement_event_id", "missing_link_target"),
+            ],
+        ),
+        (
+            {"dx_date": "11/02/2026"},
+            "invalid",
+            [],
+            0,
+            [
+                ("diagnosis", "condition_start_date", "invalid_input"),
+                ("tumour_size", "measurement_date", "invalid_input"),
+            ],
+        ),
+    ],
+    ids=["A", "B", "C", "D", "E"],
+)
+def test_overview_five_records(runtime, change, status, row_ids, link_count, issues):
+    result = runtime.project(DIAGNOSIS, FULL_RECORD | change)
+    assert result.status == status
+    assert [row.row_id for row in result.rows] == row_ids
+    assert len(result.links) == link_count
+    assert [(i.row, i.slot, i.code) for i in result.issues] == issues
+    if change == {"dx_date": "", "tumour_size": None}:
+        assert result.rows[0].fields["condition_start_date"].isoformat() == "2026-03-04"
 
 
 def test_example_4_second_source_gives_identical_rows(runtime):

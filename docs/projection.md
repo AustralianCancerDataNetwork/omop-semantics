@@ -1,90 +1,92 @@
 # Semantic projection
 
-`ShapeRuntime` takes a source record with mapped concept IDs and fills in the fields for one or more OMOP rows.
+Semantic projection turns one source record into the OMOP rows it describes. This page uses a cancer diagnosis form to show what a projection produces, and what the result says when a record is incomplete. The [worked examples](projection-examples.md) cover more cases, and [Authoring shapes](projection-authoring.md) describes every field.
 
-## A diagnosis and a tumour measurement
+Every projection returns one result per record:
 
-| Field | Value |
+```text
+{status, rows: [{row_id, cdm_table, fields}], links, issues, decisions}
+```
+
+`rows` hold the clinical columns of each CDM row. `status`, `issues` and `decisions` account for anything that was not produced. The loader adds identifiers and writes the rows.
+
+!!! note "Assumption: concepts are mapped first"
+    Projection does not choose concepts. Each record already carries the concept IDs from the source-to-concept map or a grounding step, such as 4112853 for breast cancer.
+
+## Example: a cancer diagnosis form
+
+A diagnosis form records the diagnosis, its date and status, and the size of the tumour. For patient A it produces a condition and a measurement, and the measurement points at the condition.
+
+![Patient A's diagnosis, date and status fill a condition_occurrence row. The tumour size fills a measurement row that points at the condition.](img/projection_diagnosis_form.svg)
+
+The shape `cancer_diagnosis_with_tumour_size` applies these rules:
+
+| Area | Behaviour |
 | --- | --- |
-| Diagnosis | Breast cancer (concept 4112853) |
-| Date of diagnosis | 11 February 2026 |
-| Visit date | 4 March 2026 |
-| Diagnosis status | `principal` |
-| Tumour size | 2.4 cm |
+| Tables | The diagnosis goes in `condition_occurrence` and the tumour size in `measurement`. |
+| Event date | Both rows use the date of diagnosis, or the visit date when the date of diagnosis is blank. |
+| Visit | Both rows take the visit ID. |
+| Status | The site's code list maps `principal` to 32902 (Primary diagnosis) and `secondary` to 32908 (Secondary diagnosis). Any other code leaves the status blank and raises an issue. |
+| Tumour size | The number goes in `value_as_number` and its unit in `unit_concept_id`. The size is optional: a blank size gives no measurement. |
+| Link | The measurement's `measurement_event_id` points at the condition, and `meas_event_field_concept_id` is 1147127 (`condition_occurrence_id`). |
 
-The diagnosis becomes a `condition_occurrence` row. The tumour size goes into `value_as_number` and `unit_concept_id` on a `measurement` row linked to that condition.
+The results for five records from the same form:
 
-```mermaid
-flowchart LR
-    accTitle: OMOP rows from a cancer diagnosis form
-    accDescr: Projection creates a condition row with a date and status. Modifier records link to that condition.
-    subgraph form["Cancer diagnosis form"]
-        direction TB
-        Dx["Diagnosis<br/>breast cancer"]
-        DxDate["Date of diagnosis<br/>2026-02-11"]
-        Status["Diagnosis status<br/>principal"]
-        Size["Tumour size<br/>2.4 cm"]
-    end
-    subgraph cdm["OMOP CDM"]
-        direction TB
-        Cond["<b>condition_occurrence</b><br/>condition_concept_id 4112853<br/>condition_start_date 2026-02-11<br/>condition_status_concept_id 32902"]
-        Meas["<b>measurement</b><br/>measurement_concept_id 3018102<br/>value_as_number 2.4, unit 8582 (cm)<br/>measurement_date 2026-02-11<br/>measurement_event_id: the condition row"]
-    end
-    Dx --> Cond
-    DxDate -->|"or the visit date<br/>if blank"| Cond
-    Status -->|"site code map"| Cond
-    Size --> Meas
-```
+| Record | Status | Rows | Reason |
+| --- | --- | --- | --- |
+| A: complete | `ok` | condition, measurement and link | — |
+| B: no date of diagnosis, no tumour size | `ok` | condition only, dated 4 March 2026 | The visit date replaces the date of diagnosis. The size is optional, so a `missing_input` issue records the gap. |
+| C: status `provisional` | `ok` | condition without a status, measurement and link | `provisional` is not in the code list, so an `unmapped_code` issue names the status field. |
+| D: no diagnosis concept | `partial` | measurement only, without its link | The diagnosis is required. The issues are `missing_input` on the diagnosis and `missing_link_target` on the measurement. |
+| E: date of diagnosis `11/02/2026` | `invalid` | none | Dates must be ISO `YYYY-MM-DD`, and a malformed date is treated as a data error. |
 
-Both rows reference the visit and use the diagnosis date, falling back to the visit date when the diagnosis date is blank. The site's status map supplies concept 32902 (Primary diagnosis) for `principal`.
+B and C are `ok` because everything the shape requires was produced, and their issues show what was left out. D is `partial`: its measurement has nothing to point at, so review a `partial` result before loading it. E is rejected, and both date fields carry an `invalid_input` issue.
 
-A blank tumour size leaves just the diagnosis. An unmapped status also leaves the diagnosis in place, with its status field unset and an issue in the result.
+## Using the shape for another source
 
-## Sharing rules across sources
+A hospital cancer registry holds the same facts in an extract with different column names. It can use the same shape with its own binding:
 
-When sources follow common rules for dates, missing values and links, we can define a shared shape and a binding for each source.
+| Shape input | REDCap form column | Registry extract column |
+| --- | --- | --- |
+| `diagnosis` | `dx_concept` | `PRIMARY_SITE_CONCEPT` |
+| `size_test` | `size_concept` | `TSIZE_CONCEPT` |
+| `size` | `tumour_size` | `TSIZE_CM` |
+| `diagnosis_date` | `dx_date` | `DATE_DX` |
+| `visit_date` | `visit_date` | `DATE_ENCOUNTER` |
+| `visit` | `visit_id` | `ENCOUNTER_ID` |
+| `status` | `dx_status` | `DX_RANK` |
+| `size_unit` | `size_unit` | `TSIZE_UNIT` |
 
-| Input | What it contains |
-| --- | --- |
-| **Shape** | The rows to produce and the rules for filling their fields |
-| **Binding** | The shape name, the source key for each input and any source-specific answer codes |
-| **Record** | The values from one form response or extract row, including mapped concept IDs |
+For patient A, both sources give identical rows. The date fallback, the status code list and the link are reviewed once in the shape. When a new source is added, the reviewer checks that its binding points at the right columns, for example that `DATE_DX` holds the date of diagnosis rather than the date the record was entered.
 
-```mermaid
-flowchart LR
-    accTitle: Two sources use the same shape
-    accDescr: Each source has its own binding for column names. Both use the same rules to populate condition and measurement rows.
-    SourceA["Source A<br/>dx_date, tumour_size, ..."] --> B1["Binding A"]
-    SourceB["Source B<br/>DATE_DX, TSIZE_CM, ..."] --> B2["Binding B"]
-    B1 --> Shape["Shape<br/>cancer_diagnosis_with_tumour_size"]
-    B2 --> Shape
-    Shape --> Rows["condition_occurrence<br/>and measurement rows"]
-```
+## Columns filled by the loader
 
-Shapes and bindings combine with source mapping files. A data manager can review a rule such as the date fallback in the shape, then check that each binding points to the right date fields.
+A projected row holds the clinical columns. The loader fills the identifiers and any columns that depend on the load. For patient A's measurement:
 
-## Projection outputs
+| Column | Value | Filled by |
+| --- | --- | --- |
+| `measurement_id` | assigned on insert | loader |
+| `person_id` | patient A | loader |
+| `measurement_concept_id` | 3018102 (Size Tumor) | projection |
+| `measurement_date` | 2026-02-11 | projection |
+| `measurement_type_concept_id` | for example 32879 (Registry) | loader |
+| `value_as_number` | 2.4 | projection |
+| `unit_concept_id` | 8582 (centimeter) | projection |
+| `visit_occurrence_id` | 1207 | projection, from the record |
+| `measurement_event_id` | the new `condition_occurrence_id` | loader, from the link |
+| `meas_event_field_concept_id` | 1147127 | projection |
 
-For each source record, `project()` returns a `ProjectionResult` with zero or more row fragments, links to other rows, and any checks, issues or decisions.
+The link names its target by row, as `{"row": "diagnosis"}`, because the condition has no ID until it is inserted. Insert the condition first, then write its new ID into `measurement_event_id`.
 
-`ok` means the required rows and links were produced. `partial` means the result is incomplete, `suppressed` means the rules skipped all rows, and `invalid` means validation or a policy failed. The issues, decisions and checks identify the rows and fields involved.
+## Decisions and issues in the result
 
-## Where projection fits
+The result lists a decision or an issue for each row or field that was not produced. For a yes/no screening question, a "no" and an unanswered question both give no rows. The result records a `drop` decision with the code `0` for the first, and a `drop` decision with the reason `missing` for the second. An unexpected code such as `9` makes the result `invalid` (see [stroke screening](projection-examples.md#worked-example-1-a-stroke-screening-question)).
 
-Map source concepts to OMOP concept IDs before passing the record to projection. The loader supplies `person_id` and row IDs, resolves links between rows, and writes to the CDM.
+These records can be counted before loading, for example to see how many diagnoses arrived without a status and which codes they used. Each `unmapped_code` issue names the row and field, which shows where the code list needs another entry.
 
-```mermaid
-flowchart LR
-    accTitle: Projection in a mapping pipeline
-    accDescr: Concept mapping supplies IDs to projection. The loader receives row fragments, assigns identifiers and writes the CDM rows.
-    Source["Source data<br/>forms, extracts"] --> Map["Concept mapping"]
-    Map --> Project["<b>Projection</b><br/>shape + binding + record"]
-    Project --> Load["Loader<br/>person_id, row IDs,<br/>writes the CDM"]
-```
+Each result also records the shape's version and source file, the registry version, and a digest of each code list it used. These show whether a later run used the same rules.
 
-The runtime evaluates the rules in memory. With a fixed catalogue, maps and vocabulary, the same binding and record give the same result. You can test the rules with fixtures.
-
-## Spirometry example
+## Running a projection
 
 The packaged `numeric_measurement` shape takes a measurement concept and a numeric result. Here the binding reads them from the record keys `spirometry/test` and `spirometry/result`. The runtime parses the result string `"2.25"` as a number.
 
@@ -115,8 +117,3 @@ result = runtime.project(
   }
 ]
 ```
-
-The full result records the shape's version and source, the registry version, and the digest of each external map it consulted.
-
-- The [worked examples](projection-examples.md) cover screening questions, unit conversions, linked rows, a second source and binding errors.
-- See [Authoring shapes](projection-authoring.md) for shape fields, row construction and result statuses.

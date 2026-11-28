@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="520" viewBox="0 0 800 520" role="img" aria-labelledby="title description">
+  <title id="title">One diagnosis form becomes a condition and a linked measurement</title>
+  <desc id="description">Patient A's form gives a breast cancer diagnosis dated 11 February 2026, status principal and a 2.4 cm tumour. The diagnosis, date, visit and status fill a condition_occurrence row. The tumour size fills a measurement row whose measurement_event_id points at the condition.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#526174"/>
+    </marker>
+  </defs>
+  <style>text { font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; fill: #213047; }
+.heading { font-size: 24px; font-weight: 650; }
+.label { font-size: 19px; font-weight: 650; }
+.body { font-size: 18px; }
+.note { font-size: 15px; fill: #526174; }
+.field { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14.5px; }
+.value { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14.5px; font-weight: 650; }
+.edge { stroke: #526174; stroke-width: 1.8; fill: none; }</style>
+  <rect width="800" height="520" rx="12" fill="#ffffff"/>
+  <text x="400" y="34" class="heading" text-anchor="middle">Patient A: diagnosis form and projected rows</text>
+  <text x="400" y="62" class="note" text-anchor="middle">Visit 1207</text>
+
+  <!-- Source form -->
+  <rect x="20" y="88" width="270" height="412" rx="10" fill="#f6f8fb" stroke="#b8c4d4" stroke-width="1.5"/>
+  <text x="40" y="122" class="label">Diagnosis form</text>
+  <text x="40" y="160" class="note">Diagnosis</text>
+  <text x="40" y="183" class="body">Breast cancer (4112853)</text>
+  <text x="40" y="221" class="note">Date of diagnosis</text>
+  <text x="40" y="244" class="body">11 February 2026</text>
+  <text x="40" y="282" class="note">Visit date</text>
+  <text x="40" y="305" class="body">4 March 2026</text>
+  <text x="40" y="343" class="note">Diagnosis status</text>
+  <text x="40" y="366" class="body">principal</text>
+  <text x="40" y="430" class="note">Tumour size</text>
+  <text x="40" y="453" class="body">2.4 cm</text>
+
+  <!-- condition_occurrence -->
+  <rect x="420" y="88" width="360" height="168" rx="10" fill="#edf5ff" stroke="#739bd0" stroke-width="1.5"/>
+  <text x="440" y="122" class="label">condition_occurrence</text>
+  <text x="440" y="156" class="field">condition_concept_id</text>
+  <text x="760" y="156" class="value" text-anchor="end">4112853</text>
+  <text x="440" y="182" class="field">condition_start_date</text>
+  <text x="760" y="182" class="value" text-anchor="end">2026-02-11</text>
+  <text x="440" y="208" class="field">visit_occurrence_id</text>
+  <text x="760" y="208" class="value" text-anchor="end">1207</text>
+  <text x="440" y="234" class="field">condition_status_concept_id</text>
+  <text x="760" y="234" class="value" text-anchor="end">32902</text>
+
+  <!-- measurement -->
+  <rect x="420" y="318" width="360" height="182" rx="10" fill="#eef8f1" stroke="#6fae7f" stroke-width="1.5"/>
+  <text x="440" y="352" class="label">measurement</text>
+  <text x="440" y="384" class="field">measurement_concept_id</text>
+  <text x="760" y="384" class="value" text-anchor="end">3018102</text>
+  <text x="440" y="408" class="field">measurement_date</text>
+  <text x="760" y="408" class="value" text-anchor="end">2026-02-11</text>
+  <text x="440" y="432" class="field">value_as_number</text>
+  <text x="760" y="432" class="value" text-anchor="end">2.4</text>
+  <text x="440" y="456" class="field">unit_concept_id</text>
+  <text x="760" y="456" class="value" text-anchor="end">8582 (cm)</text>
+  <text x="440" y="480" class="field">measurement_event_id</text>
+  <text x="760" y="480" class="value" text-anchor="end">the condition</text>
+
+  <!-- form to condition -->
+  <path class="edge" d="M 290 176 L 416 176" marker-end="url(#arrow)"/>
+  <text x="355" y="148" class="note" text-anchor="middle">diagnosis,</text>
+  <text x="355" y="166" class="note" text-anchor="middle">date, status</text>
+  <!-- form to measurement -->
+  <path class="edge" d="M 290 442 L 416 442" marker-end="url(#arrow)"/>
+  <text x="355" y="432" class="note" text-anchor="middle">size</text>
+  <!-- link -->
+  <path class="edge" d="M 600 318 L 600 260" stroke-dasharray="6 5" marker-end="url(#arrow)"/>
+  <text x="612" y="294" class="note">points at</text>
+</svg>
