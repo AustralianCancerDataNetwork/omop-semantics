@@ -161,9 +161,9 @@ class ShapeRuntime:
     @classmethod
     def from_yaml_paths(
         cls,
-        site_paths: Iterable[Path] = (),
+        site_paths: Iterable[str | Path | Traversable] = (),
         *,
-        default_path: Path | None = None,
+        default_path: str | Path | Traversable | None = None,
         profiles: ProjectionProfileRuntime | None = None,
         registry: RuntimeValueSets = runtime,
         registry_version: str | None = None,
@@ -175,19 +175,18 @@ class ShapeRuntime:
                 profiles = ProjectionProfileRuntime(load_profiles(path))
         compiler = ShapeCompiler(profiles, registry, external_maps or {})
         compiled: dict[str, CompiledShape] = {}
-        default = (
-            default_path
-            if default_path is not None
-            else instance_resource("shapes.yaml")
-        )
-        default_source = (
-            str(default_path)
-            if default_path is not None
-            else "omop_semantics:schema/instances/shapes.yaml"
-        )
+        if default_path is None:
+            default = instance_resource("shapes.yaml")
+            default_source = "omop_semantics:schema/instances/shapes.yaml"
+        else:
+            default = (
+                Path(default_path) if isinstance(default_path, str) else default_path
+            )
+            default_source = str(default_path)
         errors = _load_layer(default, default_source, compiler, compiled)
         for site in site_paths:
-            errors.extend(_load_layer(site, str(site), compiler, compiled))
+            path = Path(site) if isinstance(site, str) else site
+            errors.extend(_load_layer(path, str(site), compiler, compiled))
         if errors:
             raise ShapeLoadError(errors)
         return cls(

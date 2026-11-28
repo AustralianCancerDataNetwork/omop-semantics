@@ -50,6 +50,10 @@ plugins:
 nav:
   - Home: index.md
   - Usage: usage.md
+  - Semantic Projection:
+      - Overview: projection.md
+      - Worked Examples: projection-examples.md
+      - Authoring Shapes: projection-authoring.md
   - TUI Explorer: usage/tui.md
   - Visualization: visualization.md
   - Data Model: data-model.md

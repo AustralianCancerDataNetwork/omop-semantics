@@ -480,11 +480,27 @@ def test_duplicate_shapes_in_layer(tmp_path):
         ShapeRuntime.from_yaml_paths([path])
 
 
+@pytest.mark.parametrize("as_default", [False, True], ids=["site", "default"])
+def test_catalogue_accepts_string_path_and_preserves_source(as_default):
+    path = f"{FIXTURES}/./site.yaml"
+    options = {"external_maps": {"diagnosis-status": {"principal": PRIMARY}}}
+    if as_default:
+        runtime = ShapeRuntime.from_yaml_paths(default_path=path, **options)
+    else:
+        runtime = ShapeRuntime.from_yaml_paths([path], **options)
+
+    binding = ShapeBinding(shape="anchor_filter", roles={"concept": "c"})
+    result = runtime.project(binding, {"c": ANCHOR})
+    assert result.shape_source == path
+
+
 def test_schema_matches_authoring_models():
     schema_path = (
         Path(__file__).parents[1] / "docs" / "schemas" / "omop_shape.schema.json"
     )
-    assert json.loads(schema_path.read_text()) == OmopShape.model_json_schema()
+    assert json.loads(schema_path.read_text()) == OmopShape.model_json_schema(), (
+        "run `omop-semantics gen-models`"
+    )
 
 
 def _simple_shape(name, row, **kwargs):
@@ -516,6 +532,22 @@ def test_binding_checks_required_optional_and_unknown_wiring(runtime):
     )
     assert not runtime.check_binding(good)
     assert runtime.project(good, {"c": OBSERVATION, "y": 2026}).status == "ok"
+
+
+def test_predicate_binding_rejects_overlapping_code_groups(runtime):
+    overlap = ShapeBinding(
+        shape="criteria_gate_condition",
+        roles={"concept": "c", "answer": "a"},
+        codes={"yes": ("1",), "no": ("1",)},
+    )
+    issues = (BindingIssue(BindingIssueCode.ambiguous_code, "1"),)
+    assert runtime.check_binding(overlap) == issues
+    with pytest.raises(BindingError) as error:
+        runtime.project(overlap, {"c": ANCHOR, "a": "1"})
+    assert error.value.issues == issues
+
+    disjoint = overlap.model_copy(update={"codes": {"yes": ("1",), "no": ("0",)}})
+    assert runtime.check_binding(disjoint) == ()
 
 
 def test_binding_supplies_codes_to_default_shapes(runtime):
@@ -585,16 +617,23 @@ def test_record_scalar_normalization(runtime, concept, value, status):
 
 @pytest.mark.parametrize("required", [False, True])
 @pytest.mark.parametrize(
-    ("source", "issue"), [(None, "missing_input"), ("unmapped", "unmapped_code")]
+    ("source", "issue", "required_status"),
+    [
+        (None, "missing_input", "partial"),
+        ("unmapped", "unmapped_code", "partial"),
+        (2.5, "invalid_input", "invalid"),
+    ],
 )
-def test_derivation_failures_keep_the_primary_row(tmp_path, required, source, issue):
+def test_derivation_failures_keep_the_primary_row(
+    tmp_path, required, source, issue, required_status
+):
     shape = ShapeRuntime.from_yaml_paths().get("condition_with_status_role")
     override = shape.model_dump(mode="json", exclude_none=True)
     override["rows"][0]["derivations"][0]["required"] = required
     runtime = ShapeRuntime.from_yaml_paths([_site(tmp_path, override)])
     binding = ShapeBinding(shape=shape.name, roles={"concept": "c", "status": "s"})
     result = runtime.project(binding, {"c": ANCHOR, "s": source})
-    assert result.status == ("partial" if required else "ok")
+    assert result.status == (required_status if required else "ok")
     assert result.rows[0].fields == {"condition_concept_id": ANCHOR}
     assert [(item.slot, item.code) for item in result.issues] == [
         ("condition_status_concept_id", issue),

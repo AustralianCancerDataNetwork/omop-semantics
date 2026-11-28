@@ -31,20 +31,6 @@ class BindingError(ValueError):
         super().__init__(f"binding for {shape!r}: {detail}")
 
 
-def _ambiguous_codes(shape: CompiledShape, binding: ShapeBinding) -> set[str]:
-    ambiguous: set[str] = set()
-    for row in shape.rows:
-        for mapping in (row.value_map, *row.derivation_maps):
-            if mapping is None:
-                continue
-            seen: set[str] = set()
-            for group, _ in mapping.binding_codes:
-                codes = set(binding.codes.get(group, ()))
-                ambiguous.update(seen & codes)
-                seen.update(codes)
-    return ambiguous
-
-
 def check_compiled_binding(
     compiled: CompiledShape, binding: ShapeBinding
 ) -> tuple[BindingIssue, ...]:
@@ -69,8 +55,14 @@ def check_compiled_binding(
             BindingIssue(BindingIssueCode(f"unbound_{kind}"), name)
             for name in sorted(declared - supplied.keys() - optional)
         )
+    seen: set[str] = set()
+    ambiguous: set[str] = set()
+    for group in shape.code_groups:
+        codes = set(binding.codes.get(group, ()))
+        ambiguous.update(seen & codes)
+        seen.update(codes)
     issues.extend(
         BindingIssue(BindingIssueCode.ambiguous_code, code)
-        for code in sorted(_ambiguous_codes(compiled, binding))
+        for code in sorted(ambiguous)
     )
     return tuple(issues)

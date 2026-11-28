@@ -1,130 +1,122 @@
 # Semantic projection
 
-`omop_semantics.projection.ShapeRuntime` compiles YAML shapes and projects a record into OMOP row fragments. The caller supplies grounded concept IDs, source fields and, optionally, a vocabulary oracle. The caller writes the rows.
+`ShapeRuntime` takes a source record with mapped concept IDs and fills in the fields for one or more OMOP rows.
+
+## A diagnosis and a tumour measurement
+
+| Field | Value |
+| --- | --- |
+| Diagnosis | Breast cancer (concept 4112853) |
+| Date of diagnosis | 11 February 2026 |
+| Visit date | 4 March 2026 |
+| Diagnosis status | `principal` |
+| Tumour size | 2.4 cm |
+
+The diagnosis becomes a `condition_occurrence` row. The tumour size goes into `value_as_number` and `unit_concept_id` on a `measurement` row linked to that condition.
 
 ```mermaid
-flowchart TD
-    accTitle: Compile a catalogue and project one record
-    accDescr: Shapes and registry rules compile into a catalogue. A binding and a source record are then used to produce a projection result.
-    YAML["Packaged shapes<br/>and site YAML"] --> Load["Compile the catalogue"]
-    Rules["Registry and<br/>CDM profiles"] --> Load
-    Load --> Project["Project one record"]
-    Inputs["ShapeBinding<br/>and source record"] --> Project
-    Project --> Result["ProjectionResult<br/>Status, rows, links,<br/>checks and decisions"]
+flowchart LR
+    accTitle: OMOP rows from a cancer diagnosis form
+    accDescr: Projection creates a condition row with a date and status. Modifier records link to that condition.
+    subgraph form["Cancer diagnosis form"]
+        direction TB
+        Dx["Diagnosis<br/>breast cancer"]
+        DxDate["Date of diagnosis<br/>2026-02-11"]
+        Status["Diagnosis status<br/>principal"]
+        Size["Tumour size<br/>2.4 cm"]
+    end
+    subgraph cdm["OMOP CDM"]
+        direction TB
+        Cond["<b>condition_occurrence</b><br/>condition_concept_id 4112853<br/>condition_start_date 2026-02-11<br/>condition_status_concept_id 32902"]
+        Meas["<b>measurement</b><br/>measurement_concept_id 3018102<br/>value_as_number 2.4, unit 8582 (cm)<br/>measurement_date 2026-02-11<br/>measurement_event_id: the condition row"]
+    end
+    Dx --> Cond
+    DxDate -->|"or the visit date<br/>if blank"| Cond
+    Status -->|"site code map"| Cond
+    Size --> Meas
 ```
 
-Load the catalogue once and reuse the runtime across records. The binding chooses a shape and identifies the source keys it reads.
+Both rows reference the visit and use the diagnosis date, falling back to the visit date when the diagnosis date is blank. The site's status map supplies concept 32902 (Primary diagnosis) for `principal`.
+
+A blank tumour size leaves just the diagnosis. An unmapped status also leaves the diagnosis in place, with its status field unset and an issue in the result.
+
+## Sharing rules across sources
+
+When sources follow common rules for dates, missing values and links, we can define a shared shape and a binding for each source.
+
+| Input | What it contains |
+| --- | --- |
+| **Shape** | The rows to produce and the rules for filling their fields |
+| **Binding** | The shape name, the source key for each input and any source-specific answer codes |
+| **Record** | The values from one form response or extract row, including mapped concept IDs |
+
+```mermaid
+flowchart LR
+    accTitle: Two sources use the same shape
+    accDescr: Each source has its own binding for column names. Both use the same rules to populate condition and measurement rows.
+    SourceA["Source A<br/>dx_date, tumour_size, ..."] --> B1["Binding A"]
+    SourceB["Source B<br/>DATE_DX, TSIZE_CM, ..."] --> B2["Binding B"]
+    B1 --> Shape["Shape<br/>cancer_diagnosis_with_tumour_size"]
+    B2 --> Shape
+    Shape --> Rows["condition_occurrence<br/>and measurement rows"]
+```
+
+Shapes and bindings combine with source mapping files. A data manager can review a rule such as the date fallback in the shape, then check that each binding points to the right date fields.
+
+## Projection outputs
+
+For each source record, `project()` returns a `ProjectionResult` with zero or more row fragments, links to other rows, and any checks, issues or decisions.
+
+`ok` means the required rows and links were produced. `partial` means the result is incomplete, `suppressed` means the rules skipped all rows, and `invalid` means validation or a policy failed. The issues, decisions and checks identify the rows and fields involved.
+
+## Where projection fits
+
+Map source concepts to OMOP concept IDs before passing the record to projection. The loader supplies `person_id` and row IDs, resolves links between rows, and writes to the CDM.
+
+```mermaid
+flowchart LR
+    accTitle: Projection in a mapping pipeline
+    accDescr: Concept mapping supplies IDs to projection. The loader receives row fragments, assigns identifiers and writes the CDM rows.
+    Source["Source data<br/>forms, extracts"] --> Map["Concept mapping"]
+    Map --> Project["<b>Projection</b><br/>shape + binding + record"]
+    Project --> Load["Loader<br/>person_id, row IDs,<br/>writes the CDM"]
+```
+
+The runtime evaluates the rules in memory. With a fixed catalogue, maps and vocabulary, the same binding and record give the same result. You can test the rules with fixtures.
+
+## Spirometry example
+
+The packaged `numeric_measurement` shape takes a measurement concept and a numeric result. Here the binding reads them from the record keys `spirometry/test` and `spirometry/result`. The runtime parses the result string `"2.25"` as a number.
 
 ```python
 from omop_semantics.projection import ShapeBinding, ShapeRuntime
-from omop_semantics.runtime.default_valuesets import runtime as registry
 
 runtime = ShapeRuntime.from_yaml_paths()
+
 binding = ShapeBinding(
     shape="numeric_measurement",
     roles={"concept": "spirometry/test", "value": "spirometry/result"},
 )
 result = runtime.project(
     binding,
-    {
-        "spirometry/test": registry.measurements_numeric.lab_measurements.fev1,
-        "spirometry/result": 2.25,
-    },
+    {"spirometry/test": 3024653, "spirometry/result": "2.25"},  # FEV1
 )
-bundle = result.to_dict()
 ```
 
-## How a binding supplies values
+`result.status` is `ok`. The following is `result.to_dict()["rows"]`.
 
-In the spirometry example, each role names an input the shape needs. The binding identifies the record key for that input, and the shape's CDM profile determines the destination column.
-
-```mermaid
-flowchart TD
-    accTitle: From spirometry roles to OMOP columns
-    accDescr: The concept role reads the FEV1 concept ID at spirometry/test. The value role reads 2.25 at spirometry/result. The measurement profile writes them to measurement_concept_id and value_as_number.
-    Concept["Role<br/>concept"] --> TestKey["Record key<br/>spirometry/test"]
-    Value["Role<br/>value"] --> ResultKey["Record key<br/>spirometry/result"]
-    TestKey --> TestValue["Record value<br/>FEV1 concept ID"]
-    ResultKey --> ResultValue["Record value<br/>2.25"]
-    TestValue --> TestField["measurement_concept_id<br/>FEV1 concept ID"]
-    ResultValue --> ResultField["value_as_number<br/>2.25"]
+```json
+[
+  {
+    "row_id": "measurement",
+    "profile": "measurement_numeric",
+    "cdm_table": "measurement",
+    "fields": {"measurement_concept_id": 3024653, "value_as_number": 2.25}
+  }
+]
 ```
 
-Persist a binding with `binding.model_dump_json()` and restore it with `ShapeBinding.model_validate_json(...)`. The keys in `roles` and `context` are declared by the shape. Their values are opaque keys in the supplied record. A shape can mark inputs as `optional_roles` or `optional_context`. Use `runtime.check_binding(binding)` to review the wiring before projecting. `project()` raises `BindingError` with those same issues if the binding is invalid. A record can still be missing a value for a correctly bound input.
+The full result records the shape's version and source, the registry version, and the digest of each external map it consulted.
 
-For `criteria_gate_condition` and `yes_no_observation`, bind source conventions through `codes={"yes": ("Y",), "no": ("N",)}`. A membership predicate can reference one or more groups through `codes_from`. A `binding_codes` map associates each group with a concept. Codes within that map must resolve to a single group. The default gate suppresses a negative or unanswered record. A site can replace the shape to require an answer.
-
-## Record values
-
-| Input | Accepted representation |
-| --- | --- |
-| Absent | `None`, blank text, floating NaN, pandas `NA` and `NaT`, NumPy datetime `NaT` |
-| Concept IDs and other integers | Integers, integral finite real values, or ASCII decimal strings. Booleans are invalid IDs. |
-| Numeric values | Finite real numbers or strings that parse to a finite number |
-| Source codes | Nonblank strings as supplied, integers and integral reals as decimal text, booleans as `"true"` or `"false"` |
-| Event dates | Python dates, datetimes, or ISO `YYYY-MM-DD` strings |
-
-## Site catalogues
-
-Pass site paths to `ShapeRuntime.from_yaml_paths([path1, path2])`. Each file contains a `shapes` list. A later layer replaces a whole shape with the same name. `ShapeLoadError.errors` lists failures across shapes and layers with file and key. `runtime.names()` lists the effective catalogue. `runtime.get(name)` returns a shape definition. The [authoring schema](schemas/omop_shape.schema.json) is generated from `OmopShape.model_json_schema()`. Use `ShapeBinding.model_json_schema()` for the binding schema.
-
-```yaml
-shapes:
-  - name: local_condition_with_status
-    version: "1"
-    roles: [diagnosis, status]
-    optional_roles: [status]
-    context: [form_date, visit_date, use_form_date]
-    optional_context: [form_date, use_form_date]
-    rows:
-      - id: condition
-        profile: condition_with_status
-        concept: {role: diagnosis}
-        constraints:
-          - {kind: domain, reference: Condition}
-          - {kind: standard_only}
-        value: {kind: presence}
-        context:
-          event_date:
-            - source: {context: form_date}
-              when: {source: {context: use_form_date}, test: in, codes: ["yes"]}
-            - source: {context: visit_date}
-        derivations:
-          - target_slot: condition_status_concept_id
-            source: {role: status}
-            when: {source: {role: status}, test: answered}
-            mapping: {external_map: local-condition-status}
-```
-
-- A shape fixes a concept by registry reference `value_set.unit.label` or reads a grounded ID. A `registry_labels` map expects exact registry member labels  from the named `value_set.unit`. Those labels are a versioned source contract. Use `code_map` for inline source codes and `external_map` for a caller-supplied map. Pass a loaded STCM as `external_maps={"local-condition-status": {"source-code": concept_id}}`.
-- `exact` checks a single concept and `members` checks the exact members of a semantic unit. `descendants` checks the parent anchors and exclusions within each group. `composite` also admits exact members. Domain constraints use the clinical event domains from the [OMOP CDM 5.4 specification](https://ohdsi.github.io/CommonDataModel/cdm54.html). Hierarchy, domain and standard checks use a `VocabularyOracle` when their answer depends on the vocabulary. Those checks report `deferred` when it is unavailable.
-- Value kinds are `presence`, `coded`, `ordinal`, `numeric`, `numeric_from_code`, `numeric_with_unit`, and `partial_date`. An ordinal declares named concepts in order and reports its one-based `value_rank` on the row alongside `fields`. Operator inputs work for numeric profiles that expose an operator slot. A unit policy can constrain and convert units. Reference ranges use the same conversion. Partial dates retain their precision.
-- Event-date sources are tried in order, skipping absent values or false predicates. A malformed supplied date is invalid. Visit and care-site IDs bind to profiles that have the corresponding CDM column.
-- `suppress_when`, special values, derivations and links share predicates. `keep_as_value` writes a named fallback from the unknown catalogue and reports its reason in `value_decisions`. The `asked_declined` reason corresponds to [FHIR DataAbsentReason](https://hl7.org/fhir/valueset-data-absent-reason.html). A derivation that fails leaves its slot unset and records an issue. Set `required: true` if that issue should make the result partial.
-
-## Event links
-
-A measurement fragment can link to a condition fragment produced from the same record. The link identifies the condition by its row name until the caller assigns its physical CDM ID.
-
-```mermaid
-flowchart TD
-    accTitle: Materialize a link from measurement to condition
-    accDescr: The caller uses the assigned condition row ID for measurement_event_id and the registered condition field concept for meas_event_field_concept_id.
-    Measurement["Measurement fragment"] --> Link["EventLink"]
-    Link -->|LocalRow| Condition["Condition fragment"]
-    Condition -->|Assigned row ID| IdField["measurement_event_id"]
-    Link -->|Field concept ID| TypeField["meas_event_field_concept_id"]
-```
-
-An event link uses a registered `mechanism`, a `source_row`, and either a `target_row` in the same shape or `target_item` plus `target_table` for an external row. Supply an external target as `BoundRow(table, id)` or a mapping with those fields. Assign an internal target's physical key before writing the event ID to the CDM. A suppressed local target skips the link and records a `link_decision`. It also suppresses the source row when `required_target` is true, the default.
-
-## Result states
-
-| State | Meaning |
-| --- | --- |
-| `ok` | Required projections resolved. Optional slot issues and deferred checks may be present. |
-| `partial` | A required row, derivation or link could not be resolved. |
-| `suppressed` | All rows were intentionally omitted by policy. |
-| `invalid` | A supplied value, special-value policy or constraint failed. Inspect issues and checks for the cause. |
-
-Results include the shape version and layer source, registry version, rows, links, checks, issues and decisions. `maps` contains the name and SHA-256 digest of each external map consulted, calculated from its JSON payload with sorted keys. For injected registries, pass `registry_version` with the loaded version.
+- The [worked examples](projection-examples.md) cover screening questions, unit conversions, linked rows, a second source and binding errors.
+- See [Authoring shapes](projection-authoring.md) for shape fields, row construction and result statuses.

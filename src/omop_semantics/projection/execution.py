@@ -387,6 +387,7 @@ class _Projection:
             except _InputError as exc:
                 self.issues.append(ProjectionIssue(row.id, exc.slot, exc.code))
                 self.incomplete |= rule.required
+                self.failed |= rule.required and exc.code == IssueCode.invalid_input
 
     def _context(self, compiled: CompiledRow, fields: dict[str, Any]) -> None:
         context, profile = compiled.row.context, compiled.profile
