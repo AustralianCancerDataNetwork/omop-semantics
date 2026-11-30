@@ -271,7 +271,7 @@ The first link points at another row in the same shape. The second points at a r
 
 A link to a row in the same shape gives the target's row ID, such as `{"row": "diagnosis"}`. The loader inserts the target first and writes its new ID into the event column (see [Columns filled by the loader](projection.md#columns-filled-by-the-loader)).
 
-If the target row was skipped by `suppress_when` or a `drop` rule, the link is skipped and a `link_decision` records it. The source row is skipped as well, unless the link sets `required_target: false`. If the target row is missing for another reason, such as a missing concept, the source row is still returned without its link, and the result is `partial`.
+If a required local target is suppressed or cannot be built, its link is skipped and a `link_decision` records whether the target was suppressed or failed. The source row is dropped and a `missing_link_target` issue identifies the event column. Set `required_target: false` to keep the source row when its local target is unavailable. Links to a bound row continue to report a missing target without dropping the source row.
 
 ## How a row is built
 

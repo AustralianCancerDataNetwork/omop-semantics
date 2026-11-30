@@ -67,11 +67,12 @@ class ValueDecision:
 
 @dataclass(frozen=True)
 class LinkDecision:
-    """An inactive link whose local target was deliberately suppressed."""
+    """A local link whose target prevented the link from being emitted."""
 
     source: str
     target: str
     suppressed_source: bool
+    target_state: str = "suppressed"
 
 
 @dataclass(frozen=True)

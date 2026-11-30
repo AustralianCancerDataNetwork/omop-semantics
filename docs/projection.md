@@ -37,10 +37,10 @@ The results for five records from the same form:
 | A: complete | `ok` | condition, measurement and link | — |
 | B: no date of diagnosis, no tumour size | `ok` | condition only, dated 4 March 2026 | The visit date replaces the date of diagnosis. The size is optional, so a `missing_input` issue records the gap. |
 | C: status `provisional` | `ok` | condition without a status, measurement and link | `provisional` is not in the code list, so an `unmapped_code` issue names the status field. |
-| D: no diagnosis concept | `partial` | measurement only, without its link | The diagnosis is required. The issues are `missing_input` on the diagnosis and `missing_link_target` on the measurement. |
+| D: no diagnosis concept | `partial` | none | The measurement is dropped because its required diagnosis could not be built. The issues are `missing_input` on the diagnosis and `missing_link_target` on the measurement. |
 | E: date of diagnosis `11/02/2026` | `invalid` | none | Dates must be ISO `YYYY-MM-DD`, and a malformed date is treated as a data error. |
 
-B and C are `ok` because everything the shape requires was produced, and their issues show what was left out. D is `partial`: its measurement has nothing to point at, so review a `partial` result before loading it. E is rejected, and both date fields carry an `invalid_input` issue.
+B and C are `ok` because everything the shape requires was produced, and their issues show what was left out. D is `partial`: the diagnosis could not be built, so the measurement that requires it is dropped. E is rejected, and both date fields carry an `invalid_input` issue.
 
 ## Using the shape for another source
 

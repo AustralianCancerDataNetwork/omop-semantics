@@ -191,7 +191,7 @@ def test_example_3_diagnosis_with_linked_tumour_size(runtime):
         (
             {"dx_concept": None},
             "partial",
-            ["tumour_size"],
+            [],
             0,
             [
                 ("diagnosis", "condition_concept_id", "missing_input"),
@@ -217,6 +217,18 @@ def test_overview_five_records(runtime, change, status, row_ids, link_count, iss
     assert [row.row_id for row in result.rows] == row_ids
     assert len(result.links) == link_count
     assert [(i.row, i.slot, i.code) for i in result.issues] == issues
+    assert result.to_dict()["link_decisions"] == (
+        [
+            {
+                "source": "tumour_size",
+                "target": "diagnosis",
+                "suppressed_source": True,
+                "target_state": "failed",
+            }
+        ]
+        if change == {"dx_concept": None}
+        else []
+    )
     if change == {"dx_date": "", "tumour_size": None}:
         assert result.rows[0].fields["condition_start_date"].isoformat() == "2026-03-04"
 

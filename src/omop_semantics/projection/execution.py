@@ -299,6 +299,43 @@ class _Projection:
                 return
             self.suppressed.update(dependent)
 
+    def drop_dependants_of_failed_targets(
+        self, links: tuple[CompiledLink, ...]
+    ) -> None:
+        required = [
+            item
+            for item in links
+            if item.link.target_row is not None
+            and item.link.required_target
+            and self.inputs.matches(item.link.when)
+        ]
+        while True:
+            failed = [
+                item
+                for item in required
+                if item.link.source_row in self.rows
+                and item.link.target_row not in self.rows
+                and item.link.target_row not in self.suppressed
+            ]
+            if not failed:
+                return
+            for item in failed:
+                link = item.link
+                target = link.target_row
+                if target is None:
+                    continue
+                self.rows.pop(link.source_row, None)
+                self._issue(
+                    link.source_row,
+                    _InputError(
+                        item.mechanism.event_id_column,
+                        IssueCode.missing_link_target,
+                    ),
+                )
+                self.link_decisions.append(
+                    LinkDecision(link.source_row, target, True, "failed")
+                )
+
     def emit_row(self, compiled: CompiledRow, policy: SpecialValue | None) -> None:
         row, profile = compiled.row, compiled.profile
         if row.id in self.suppressed:
@@ -498,7 +535,12 @@ class _Projection:
             return
         if link.target_row is not None and link.target_row in self.suppressed:
             self.link_decisions.append(
-                LinkDecision(link.source_row, link.target_row, link.required_target)
+                LinkDecision(
+                    link.source_row,
+                    link.target_row,
+                    link.required_target,
+                    "suppressed",
+                )
             )
             return
         if link.source_row not in self.rows:
@@ -552,6 +594,7 @@ def project(
     projection.suppress_dependent_rows(shape.links)
     for row, policy in zip(shape.rows, policies, strict=True):
         projection.emit_row(row, policy)
+    projection.drop_dependants_of_failed_targets(shape.links)
     for link in shape.links:
         projection.emit_link(link)
     return ProjectionResult(

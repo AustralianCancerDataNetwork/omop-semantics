@@ -681,6 +681,7 @@ def test_local_suppression_is_not_a_missing_target(tmp_path, required_target):
             "source": "modifier",
             "target": "observation",
             "suppressed_source": required_target,
+            "target_state": "suppressed",
         }
     ]
     missing = runtime.project(
@@ -705,6 +706,7 @@ def test_missing_local_target_still_reports_partial(tmp_path):
             "source_row": "modifier",
             "mechanism": "measurement",
             "target_row": "observation",
+            "required_target": False,
         }
     ]
     runtime = ShapeRuntime.from_yaml_paths([_site(tmp_path, base)])
@@ -718,6 +720,118 @@ def test_missing_local_target_still_reports_partial(tmp_path):
         "missing_input",
         "missing_link_target",
     ]
+
+
+def test_required_target_failure_drops_source_and_records_decision():
+    examples = (
+        Path(__file__).parent.parent / "docs" / "examples" / "projection_shapes.yaml"
+    )
+    runtime = ShapeRuntime.from_yaml_paths(
+        [examples], external_maps={"diagnosis-status": {"principal": PRIMARY}}
+    )
+    binding = ShapeBinding(
+        shape="cancer_diagnosis_with_tumour_size",
+        roles={"diagnosis": "dx", "size_test": "size_concept", "size": "size"},
+        context={
+            "diagnosis_date": "date",
+            "visit_date": "visit_date",
+            "visit": "visit",
+            "status": "status",
+            "size_unit": "unit",
+        },
+    )
+    result = runtime.project(
+        binding,
+        {
+            "dx": None,
+            "size_concept": 3018102,
+            "size": 2.4,
+            "visit_date": "2026-03-04",
+            "visit": 1,
+            "unit": 8582,
+        },
+    )
+    assert result.status == "partial"
+    assert not result.rows
+    assert [(issue.row, issue.slot, issue.code) for issue in result.issues] == [
+        ("diagnosis", "condition_concept_id", "missing_input"),
+        ("tumour_size", "measurement_event_id", "missing_link_target"),
+    ]
+    assert result.to_dict()["link_decisions"] == [
+        {
+            "source": "tumour_size",
+            "target": "diagnosis",
+            "suppressed_source": True,
+            "target_state": "failed",
+        }
+    ]
+
+
+def test_required_target_constraint_failure_drops_source():
+    examples = (
+        Path(__file__).parent.parent / "docs" / "examples" / "projection_shapes.yaml"
+    )
+    runtime = ShapeRuntime.from_yaml_paths(
+        [examples],
+        oracle=Oracle(),
+        external_maps={"diagnosis-status": {"principal": PRIMARY}},
+    )
+    shape = runtime.get("cancer_diagnosis_with_tumour_size")
+    binding = ShapeBinding(
+        shape=shape.name,
+        roles={"diagnosis": "dx", "size_test": "size_concept", "size": "size"},
+        context={
+            "diagnosis_date": "date",
+            "visit_date": "visit_date",
+            "visit": "visit",
+            "status": "status",
+            "size_unit": "unit",
+        },
+    )
+    result = runtime.project(
+        binding,
+        {
+            "dx": MEASUREMENT,
+            "size_concept": 3018102,
+            "size": 2.4,
+            "visit_date": "2026-03-04",
+            "visit": 1,
+            "unit": 8582,
+        },
+    )
+    assert result.status == "invalid"
+    assert not result.rows
+    assert [issue.code for issue in result.issues] == ["missing_link_target"]
+    assert result.link_decisions[0].target_state == "failed"
+
+
+def test_required_target_failure_cascades_through_link_chain(tmp_path):
+    row_a = BASE_ROW | {"id": "a", "concept": {"role": "concept_a"}}
+    row_b = BASE_ROW | {"id": "b", "concept": {"role": "concept_b"}}
+    row_c = BASE_ROW | {"id": "c", "concept": {"role": "concept_c"}}
+    shape = _simple_shape(
+        "required_chain",
+        row_a,
+        roles=["concept_a", "concept_b", "concept_c"],
+        rows=[row_a, row_b, row_c],
+        links=[
+            {"source_row": "a", "target_row": "b", "mechanism": "observation"},
+            {"source_row": "b", "target_row": "c", "mechanism": "observation"},
+        ],
+    )
+    runtime = ShapeRuntime.from_yaml_paths([_site(tmp_path, shape)])
+    binding = ShapeBinding(
+        shape="required_chain",
+        roles={"concept_a": "a", "concept_b": "b", "concept_c": "c"},
+    )
+    result = runtime.project(binding, {"a": OBSERVATION, "b": OBSERVATION, "c": None})
+    assert result.status == "partial"
+    assert not result.rows
+    assert [issue.row for issue in result.issues] == ["c", "b", "a"]
+    assert [
+        (decision.source, decision.target, decision.target_state)
+        for decision in result.link_decisions
+    ] == [("b", "c", "failed"), ("a", "b", "failed")]
 
 
 def test_ordinal_rank_is_metadata_and_rejects_outside_order(tmp_path, runtime):
