@@ -4,7 +4,7 @@ from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from datetime import date
 from enum import StrEnum
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
 
 from omop_semantics.links import LinkMechanism
 from omop_semantics.profiles import ProjectedOutputRow
@@ -110,6 +110,19 @@ class EventLink:
         }
 
 
+InputNamespace = Literal["role", "context"]
+
+
+@dataclass(frozen=True)
+class FixedInputUse:
+    """A fixed registry concept read during projection."""
+
+    namespace: InputNamespace
+    name: str
+    reference: str
+    concept_id: int
+
+
 @dataclass(frozen=True)
 class ProjectionResult:
     shape: str
@@ -124,6 +137,7 @@ class ProjectionResult:
     link_decisions: tuple[LinkDecision, ...]
     shape_source: str
     maps: Mapping[str, str]
+    fixed_inputs: tuple[FixedInputUse, ...]
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -132,6 +146,7 @@ class ProjectionResult:
             "registry_version": self.registry_version,
             "shape_source": self.shape_source,
             "maps": dict(self.maps),
+            "fixed_inputs": [asdict(item) for item in self.fixed_inputs],
             "status": self.status.value,
             "rows": [
                 {

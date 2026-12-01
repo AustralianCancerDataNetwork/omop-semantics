@@ -11,6 +11,7 @@ from typing import Any
 from omop_semantics.profiles import ProjectedOutputRow
 from omop_semantics.unknowns import UNKNOWN
 
+from .binding import ResolvedBinding
 from .compiler import (
     CompiledConstraint,
     CompiledGroup,
@@ -30,7 +31,6 @@ from .models import (
     PartialDate,
     Predicate,
     RoleInput,
-    ShapeBinding,
     SpecialMode,
     SpecialValue,
 )
@@ -39,6 +39,8 @@ from .result import (
     CheckStatus,
     ConstraintCheck,
     EventLink,
+    FixedInputUse,
+    InputNamespace,
     IssueCode,
     LinkDecision,
     LocalRow,
@@ -192,17 +194,26 @@ def _check(
 
 @dataclass
 class _BoundInputs:
-    binding: ShapeBinding
+    binding: ResolvedBinding
     record: Mapping[str, Any]
     maps: dict[str, str] = field(default_factory=dict, init=False)
+    fixed_inputs: dict[tuple[InputNamespace, str], FixedInputUse] = field(
+        default_factory=dict, init=False
+    )
 
     def read(self, source: Input | None) -> Any:
-        key = None
+        address: tuple[InputNamespace, str]
         if isinstance(source, RoleInput):
-            key = self.binding.roles.get(source.role)
+            address = ("role", source.role)
         elif isinstance(source, ContextInput):
-            key = self.binding.context.get(source.context)
-        return self.record.get(key) if key is not None else None
+            address = ("context", source.context)
+        else:
+            return None
+        bound = self.binding.inputs.get(address)
+        if isinstance(bound, FixedInputUse):
+            self.fixed_inputs[address] = bound
+            return bound.concept_id
+        return self.record.get(bound) if bound is not None else None
 
     def matches(self, predicate: Predicate | None) -> bool:
         if predicate is None:
@@ -584,7 +595,7 @@ class _Projection:
 
 def project(
     shape: CompiledShape,
-    binding: ShapeBinding,
+    binding: ResolvedBinding,
     record: Mapping[str, Any],
     oracle: VocabularyOracle | None,
     registry_version: str,
@@ -610,4 +621,5 @@ def project(
         tuple(projection.link_decisions),
         shape.source,
         MappingProxyType(projection.inputs.maps),
+        tuple(projection.inputs.fixed_inputs.values()),
     )

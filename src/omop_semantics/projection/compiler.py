@@ -99,6 +99,25 @@ def require(condition: object, key: str, message: str) -> None:
         raise ValueError(f"{key}: {message}")
 
 
+def _registry_unit(
+    registry: RuntimeValueSets, reference: str, key: str
+) -> RuntimeSemanticUnit:
+    parts = reference.split(".")
+    require(len(parts) == 2, key, f"expected value_set.unit, got {reference!r}")
+    try:
+        return registry[parts[0]].members[parts[1]]
+    except KeyError:
+        raise ValueError(f"{key}: unknown semantic unit {reference!r}") from None
+
+
+def exact_concept_id(registry: RuntimeValueSets, reference: str, key: str) -> int:
+    unit, _, label = reference.rpartition(".")
+    try:
+        return _registry_unit(registry, unit, key).exact_mapper()[label]
+    except KeyError:
+        raise ValueError(f"{key}: unknown exact concept {reference!r}") from None
+
+
 class ShapeCompiler:
     def __init__(
         self,
@@ -151,19 +170,10 @@ class ShapeCompiler:
             raise ValueError(f"{key}: unknown CDM profile {name!r}") from None
 
     def _unit(self, reference: str, key: str) -> RuntimeSemanticUnit:
-        parts = reference.split(".")
-        require(len(parts) == 2, key, f"expected value_set.unit, got {reference!r}")
-        try:
-            return self.registry[parts[0]].members[parts[1]]
-        except KeyError:
-            raise ValueError(f"{key}: unknown semantic unit {reference!r}") from None
+        return _registry_unit(self.registry, reference, key)
 
     def _concept(self, reference: str, key: str) -> int:
-        unit, _, label = reference.rpartition(".")
-        try:
-            return self._unit(unit, key).exact_mapper()[label]
-        except KeyError:
-            raise ValueError(f"{key}: unknown exact concept {reference!r}") from None
+        return exact_concept_id(self.registry, reference, key)
 
     def _constraint(self, rule: Constraint, key: str) -> CompiledConstraint:
         ref = rule.reference
