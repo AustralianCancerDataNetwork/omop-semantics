@@ -344,7 +344,16 @@ ShapeBinding(
 )
 ```
 
-`roles` and `context` map each input name to a key in the record. `codes` lists the source codes for each code group.
+Each entry in `roles` and `context` supplies either a record key or a fixed registry concept. `codes` lists the source codes for each code group.
+
+```yaml
+shape: numeric_measurement_with_context_unit
+roles: {concept: measurement_concept, value: height}
+context:
+  unit: {fixed: {concept: measurements_numeric.body_size_units.inch}}
+```
+
+The fixed concept reference names an exact member in the runtime registry using `value_set.unit.label`. A binding for a source that records units can use `context: {unit: reported_unit}` with a concept ID in the record's `reported_unit` field. Both bindings use the same shape and its unit policy. The result's `fixed_inputs` lists each fixed input read, with its namespace, name, reference and resolved concept ID. If the shape converts a measurement, the fixed input still records the supplied unit ID.
 
 `runtime.check_binding(binding)` returns every problem with a binding, and `project()` raises `BindingError` if there are any:
 
@@ -354,6 +363,7 @@ ShapeBinding(
 | `unknown_role`, `unknown_context`, `unknown_code_group` | The binding names something the shape does not declare. |
 | `unbound_role`, `unbound_context`, `unbound_code_group` | The shape needs something the binding does not supply. |
 | `ambiguous_code` | A code appears in more than one code group. |
+| `unresolved_fixed_concept` | A fixed reference does not resolve to a positive exact member in the runtime registry. |
 
 Save a binding with `binding.model_dump_json()` and load it with `ShapeBinding.model_validate_json(...)`.
 

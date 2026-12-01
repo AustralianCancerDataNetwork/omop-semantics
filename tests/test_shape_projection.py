@@ -4,6 +4,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from pydantic import ValidationError
 from ruamel.yaml import YAML
 
 from omop_semantics.links import field_concept_id
@@ -14,6 +15,7 @@ from omop_semantics.projection import (
     BoundRow,
     FactRelationshipLink,
     LocalRow,
+    FixedInputUse,
     OmopShape,
     ShapeBinding,
     ShapeLoadError,
@@ -220,6 +222,146 @@ def test_conversion_and_range(runtime):
     assert runtime.project(binding, record | {"unit": units.cm}).status == "invalid"
     assert runtime.project(binding, record | {"range_low": 130}).status == "invalid"
     assert runtime.project(binding, record | {"range_low": None}).status == "ok"
+
+
+def test_same_shape_accepts_fixed_unit_and_record_unit(runtime):
+    unit_ref = "measurements_numeric.body_size_units.inch"
+    inch = registry.measurements_numeric.body_size_units.inch
+    height = registry.measurements_numeric.body_size_measurements.height
+    binding = {
+        "shape": "numeric_measurement_with_context_unit",
+        "roles": {"concept": "measurement", "value": "height"},
+    }
+    fixed = ShapeBinding.model_validate(
+        binding | {"context": {"unit": {"fixed": {"concept": unit_ref}}}}
+    )
+    fixed = ShapeBinding.model_validate_json(fixed.model_dump_json())
+    from_record = ShapeBinding.model_validate(
+        binding | {"context": {"unit": "reported_unit"}}
+    )
+    record = {"measurement": height, "height": "65.4"}
+    constant = runtime.project(fixed, record)
+    reported = runtime.project(from_record, record | {"reported_unit": inch})
+
+    assert constant.status == reported.status == "ok"
+    assert (
+        constant.rows[0].fields
+        == reported.rows[0].fields
+        == {
+            "measurement_concept_id": height,
+            "value_as_number": 65.4,
+            "unit_concept_id": inch,
+        }
+    )
+    assert constant.fixed_inputs == (FixedInputUse("context", "unit", unit_ref, inch),)
+    assert constant.to_dict()["fixed_inputs"] == [
+        {
+            "namespace": "context",
+            "name": "unit",
+            "reference": unit_ref,
+            "concept_id": inch,
+        }
+    ]
+    assert not reported.fixed_inputs
+
+
+def test_fixed_concept_can_supply_a_role(runtime):
+    reference = (
+        "observations.family_history_observation.family_history_of_clinical_finding"
+    )
+    binding = ShapeBinding.model_validate(
+        {"shape": "presence", "roles": {"concept": {"fixed": {"concept": reference}}}}
+    )
+    result = runtime.project(binding, {})
+    assert result.rows[0].fields == {"observation_concept_id": OBSERVATION}
+    assert result.fixed_inputs == (
+        FixedInputUse("role", "concept", reference, OBSERVATION),
+    )
+
+
+@pytest.mark.parametrize(
+    "reference",
+    [
+        "measurements_numeric.body_size_units.missing",
+        "missing.body_size_units.inch",
+        "condition_modifiers.metastatic_disease_concepts.metastatic_disease",
+    ],
+)
+def test_binding_rejects_unresolved_fixed_concepts(runtime, reference):
+    binding = ShapeBinding.model_validate(
+        {
+            "shape": "numeric_measurement_with_context_unit",
+            "roles": {"concept": "measurement", "value": "height"},
+            "context": {"unit": {"fixed": {"concept": reference}}},
+        }
+    )
+    issues = (BindingIssue(BindingIssueCode.unresolved_fixed_concept, "context.unit"),)
+    assert runtime.check_binding(binding) == issues
+    with pytest.raises(BindingError) as error:
+        runtime.project(binding, {})
+    assert error.value.issues == issues
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        {"fixed": {"concept": "body_size_units.inch"}},
+        {"fixed": {"concept": 1}},
+        {
+            "fixed": {"concept": "measurements_numeric.body_size_units.inch"},
+            "key": "reported_unit",
+        },
+    ],
+)
+def test_binding_rejects_malformed_fixed_inputs(source):
+    with pytest.raises(ValidationError):
+        ShapeBinding.model_validate(
+            {
+                "shape": "numeric_measurement_with_context_unit",
+                "context": {"unit": source},
+            }
+        )
+
+
+@pytest.mark.parametrize(
+    ("reference", "status"),
+    [
+        ("measurements_numeric.body_size_units.lb", "ok"),
+        ("measurements_numeric.body_size_units.inch", "invalid"),
+        ("observations.yes_no_answers.yes", "invalid"),
+    ],
+)
+def test_fixed_unit_follows_allowed_and_canonical_policy(runtime, reference, status):
+    weight = registry.measurements_numeric.body_size_measurements.weight
+    binding = ShapeBinding.model_validate(
+        {
+            "shape": "measurement_with_converted_unit",
+            "roles": {name: name for name in ("concept", "value", "operator")},
+            "context": {
+                "unit": {"fixed": {"concept": reference}},
+                "range_low": "low",
+                "range_high": "high",
+            },
+        }
+    )
+    result = runtime.project(
+        binding,
+        {"concept": weight, "value": 100, "operator": 0, "low": 70, "high": 110},
+    )
+    assert result.status == status
+    if status == "invalid":
+        assert not result.rows
+        assert [(issue.slot, issue.code) for issue in result.issues] == [
+            ("unit_concept_id", "invalid_input")
+        ]
+    else:
+        units = registry.measurements_numeric.body_size_units
+        assert result.fixed_inputs[0].concept_id == units.lb
+        fields = result.rows[0].fields
+        assert fields["unit_concept_id"] == units.kg
+        assert fields["value_as_number"] == pytest.approx(45.359237)
+        assert fields["range_low"] == pytest.approx(31.7514659)
+        assert fields["range_high"] == pytest.approx(49.8951607)
 
 
 def test_partial_invalid_and_context_ids(runtime):

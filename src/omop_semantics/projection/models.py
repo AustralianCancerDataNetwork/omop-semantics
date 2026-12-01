@@ -305,12 +305,20 @@ class OmopShape(_Model):
     notes: tuple[str, ...] = ()
 
 
+class FixedConcept(_Model):
+    concept: Annotated[str, StringConstraints(pattern=r"^[^.\s]+\.[^.\s]+\.[^.\s]+$")]
+
+
+class FixedInput(_Model):
+    fixed: FixedConcept
+
+
 class ShapeBinding(_Model):
-    """Map role and context names to opaque keys in a source record."""
+    """Supply role and context inputs from a record key or a fixed concept."""
 
     shape: Name
-    roles: dict[Name, SourceRef] = Field(default_factory=dict)
-    context: dict[Name, SourceRef] = Field(default_factory=dict)
+    roles: dict[Name, SourceRef | FixedInput] = Field(default_factory=dict)
+    context: dict[Name, SourceRef | FixedInput] = Field(default_factory=dict)
     codes: dict[Name, Annotated[tuple[StrictStr, ...], Field(min_length=1)]] = Field(
         default_factory=dict
     )

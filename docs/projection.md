@@ -5,13 +5,15 @@ Semantic projection turns one source record into the OMOP rows it describes. Thi
 Every projection returns one result per record:
 
 ```text
-{status, rows: [{row_id, cdm_table, fields}], links, issues, decisions}
+{status, rows: [{row_id, cdm_table, fields}], links, issues, decisions, fixed_inputs}
 ```
 
 `rows` hold the clinical columns of each CDM row. `status`, `issues` and `decisions` account for anything that was not produced. The loader adds identifiers and writes the rows.
 
 !!! note "Assumption: concepts are mapped first"
-    Projection does not choose concepts. Each record already carries the concept IDs from the source-to-concept map or a grounding step, such as 4112853 for breast cancer.
+    Concept IDs come from a source-to-concept map, a grounding step, or a fixed registry concept supplied by the binding.
+
+`fixed_inputs` records the fixed concepts used for the record. For example, a binding can supply a measurement's unit when the source has one unit for the entire field. [Authoring bindings](projection-authoring.md#bindings)
 
 ## Example: a cancer diagnosis form
 

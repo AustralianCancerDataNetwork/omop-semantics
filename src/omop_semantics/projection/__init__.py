@@ -20,7 +20,8 @@ from .binding import (
     BindingError,
     BindingIssue,
     BindingIssueCode,
-    check_compiled_binding,
+    ResolvedBinding,
+    resolve_binding,
 )
 from .compiler import CompiledShape, ShapeCompiler
 from .execution import project
@@ -31,6 +32,7 @@ from .result import (
     ConstraintCheck,
     EventLink,
     FactRelationshipLink,
+    FixedInputUse,
     IssueCode,
     LinkDecision,
     LocalRow,
@@ -50,6 +52,7 @@ __all__ = [
     "ConstraintCheck",
     "EventLink",
     "FactRelationshipLink",
+    "FixedInputUse",
     "IssueCode",
     "LinkDecision",
     "LocalRow",
@@ -155,9 +158,11 @@ class ShapeRuntime:
         compiled: Mapping[str, CompiledShape],
         oracle: VocabularyOracle | None,
         registry_version: str,
+        registry: RuntimeValueSets,
     ) -> None:
         self._compiled = dict(compiled)
         self._oracle = oracle
+        self._registry = registry
         self.registry_version = registry_version
 
     @classmethod
@@ -197,6 +202,7 @@ class ShapeRuntime:
             registry_version
             if registry_version is not None
             else version("omop-semantics"),
+            registry,
         )
 
     def names(self) -> tuple[str, ...]:
@@ -206,20 +212,26 @@ class ShapeRuntime:
         return self._compiled[name].shape
 
     def check_binding(self, binding: ShapeBinding) -> tuple[BindingIssue, ...]:
+        _, issues = self._resolve_binding(binding)
+        return issues
+
+    def _resolve_binding(
+        self, binding: ShapeBinding
+    ) -> tuple[ResolvedBinding | None, tuple[BindingIssue, ...]]:
         compiled = self._compiled.get(binding.shape)
         if compiled is None:
-            return (BindingIssue(BindingIssueCode.unknown_shape, binding.shape),)
-        return check_compiled_binding(compiled, binding)
+            return None, (BindingIssue(BindingIssueCode.unknown_shape, binding.shape),)
+        return resolve_binding(compiled, binding, self._registry)
 
     def project(
         self, binding: ShapeBinding, record: Mapping[str, Any]
     ) -> ProjectionResult:
-        issues = self.check_binding(binding)
-        if issues:
+        resolved, issues = self._resolve_binding(binding)
+        if issues or resolved is None:
             raise BindingError(binding.shape, issues)
         return project(
             self._compiled[binding.shape],
-            binding,
+            resolved,
             record,
             self._oracle,
             self.registry_version,
