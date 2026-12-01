@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Any
 
+from omop_semantics.cdm_domains import CDM_COLUMN_DOMAINS
 from omop_semantics.schema.generated_models.omop_semantic_registry import OmopCdmProfile
 
 
@@ -89,6 +90,11 @@ class RuntimeProjectionProfile:
 
     def allows_slot(self, slot: str) -> bool:
         return slot in self.all_slots()
+
+    def column_domains(self) -> dict[str, tuple[str, ...]]:
+        """Return CDM domain requirements for the columns this profile can write."""
+        rules = CDM_COLUMN_DOMAINS.get(self.cdm_table, {})
+        return {slot: rules[slot] for slot in self.all_slots() if slot in rules}
 
 
 class ProjectionProfileRuntime:

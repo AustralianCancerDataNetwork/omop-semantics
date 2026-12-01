@@ -90,6 +90,8 @@ These records can be counted before loading, for example to see how many diagnos
 
 Each result also records the shape's version and source file, the registry version, and a digest of each code list it used. These show whether a later run used the same rules.
 
+The result's `constraint_checks` distinguish CDM column rules (`origin: cdm`) from checks authored in the shape (`origin: shape`). CDM checks require a standard concept in the specified domain and withhold the row on failure. Concept `0` passes, and checks that need an unavailable oracle appear as `deferred`. [CDM column domains](projection-authoring.md#cdm-column-domains)
+
 ## Running a projection
 
 The packaged `numeric_measurement` shape takes a measurement concept and a numeric result. Here the binding reads them from the record keys `spirometry/test` and `spirometry/result`. The runtime parses the result string `"2.25"` as a number.

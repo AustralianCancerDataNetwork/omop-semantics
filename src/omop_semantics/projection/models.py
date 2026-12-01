@@ -69,23 +69,32 @@ class ConstraintKind(StrEnum):
     domain = "domain"
 
 
-class ClinicalDomain(StrEnum):
-    """Domains supported for event concepts in the CDM projection contract."""
+class ConceptDomain(StrEnum):
+    """Domains named by the CDM rules or supported by shape constraints."""
 
     condition = "Condition"
+    condition_status = "Condition Status"
     device = "Device"
     drug = "Drug"
     episode = "Episode"
+    ethnicity = "Ethnicity"
+    gender = "Gender"
     measurement = "Measurement"
+    metadata = "Metadata"
     observation = "Observation"
     procedure = "Procedure"
+    race = "Race"
+    regimen = "Regimen"
+    route = "Route"
     specimen = "Specimen"
+    type_concept = "Type Concept"
+    unit = "Unit"
     visit = "Visit"
 
 
 class DomainConstraint(_Model):
     kind: Literal["domain"]
-    reference: ClinicalDomain
+    reference: ConceptDomain
 
 
 class RegistryConstraint(_Model):

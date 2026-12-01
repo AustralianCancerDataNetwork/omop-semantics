@@ -21,13 +21,17 @@ from .binding import (
     BindingIssue,
     BindingIssueCode,
     ResolvedBinding,
+    column_issue,
+    fixed_column_issues,
     resolve_binding,
 )
+from .column_checks import CachedVocabulary, static_column_checks
 from .compiler import CompiledShape, ShapeCompiler
 from .execution import project
 from .models import OmopShape, ShapeBinding
 from .result import (
     BoundRow,
+    CheckOrigin,
     CheckStatus,
     ConstraintCheck,
     EventLink,
@@ -48,6 +52,7 @@ __all__ = [
     "BindingIssue",
     "BindingIssueCode",
     "BoundRow",
+    "CheckOrigin",
     "CheckStatus",
     "ConstraintCheck",
     "EventLink",
@@ -161,7 +166,8 @@ class ShapeRuntime:
         registry: RuntimeValueSets,
     ) -> None:
         self._compiled = dict(compiled)
-        self._oracle = oracle
+        self._oracle = CachedVocabulary(oracle) if oracle is not None else None
+        self._static_issues: dict[str, tuple[BindingIssue, ...]] = {}
         self._registry = registry
         self.registry_version = registry_version
 
@@ -221,7 +227,20 @@ class ShapeRuntime:
         compiled = self._compiled.get(binding.shape)
         if compiled is None:
             return None, (BindingIssue(BindingIssueCode.unknown_shape, binding.shape),)
-        return resolve_binding(compiled, binding, self._registry)
+        resolved, issues = resolve_binding(compiled, binding, self._registry)
+        if self._oracle is None:
+            return resolved, issues
+        if binding.shape not in self._static_issues:
+            self._static_issues[binding.shape] = tuple(
+                column_issue(check)
+                for check in static_column_checks(compiled, self._oracle)
+                if check.status == CheckStatus.failed
+            )
+        return resolved, (
+            *issues,
+            *self._static_issues[binding.shape],
+            *fixed_column_issues(compiled, resolved, self._oracle),
+        )
 
     def project(
         self, binding: ShapeBinding, record: Mapping[str, Any]

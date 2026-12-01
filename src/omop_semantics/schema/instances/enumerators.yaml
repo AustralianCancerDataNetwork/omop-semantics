@@ -283,7 +283,7 @@ named_enumerators:
     enum_members:
       - concept_id: 8739
         label: lb
-      - concept_id: 4041099
+      - concept_id: 8554
         label: pct
       - concept_id: 9529
         label: kg

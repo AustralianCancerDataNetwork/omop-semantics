@@ -223,7 +223,7 @@ Date sources are tried in order. A source is skipped when its value is blank or 
 
 ## Constraints
 
-Constraints check the row's concept.
+Shape constraints check the row's main concept and are recorded with `origin: shape`.
 
 | Kind | Reference | Passes when the concept is |
 | --- | --- | --- |
@@ -246,6 +246,14 @@ class VocabularyOracle(Protocol):
 ```
 
 Without an oracle, checks that the registry alone can answer still run. For example, a concept that is itself an anchor passes `descendants`. Other checks are reported as `deferred` and do not count as passed. A failed check makes the result `invalid`.
+
+### CDM column domains
+
+Projection also checks every emitted concept column that has an `fkDomain` in the OMOP CDM 5.4.3 field specification. The row's CDM table and column determine the domain. For example, `measurement.unit_concept_id` requires a standard Unit concept, and `condition_occurrence.condition_status_concept_id` requires a standard Condition Status concept. A column with a blank or `NA` domain has no CDM domain rule.
+
+The first binding check for a shape validates its static candidates, including fixed concepts, mapped concepts and unit policy references. The runtime caches that outcome. Each binding check also validates fixed inputs against the columns they supply. A known failure is an `invalid_column_concept` binding issue before projection reads the record. The runtime caches each concept's domain and standardness across these checks and projection.
+
+When emitting a row or link, projection checks the covered columns regardless of how their values were supplied. The supplied unit is checked before conversion, and the written unit is checked if conversion changes it. Results record these checks with `origin: cdm`. Concept `0` passes the CDM check without consulting the oracle. Without an oracle, nonzero concepts are reported as `deferred`. A failed CDM check makes the result `invalid` and withholds the affected row.
 
 ## Links
 
@@ -302,15 +310,16 @@ The runtime builds every row, then adds the links, then sets the status.
 ```mermaid
 flowchart TD
     accTitle: How one row is built
-    accDescr: The runtime first decides whether to skip the row. It then checks for a fail rule, reads and checks the concept, fills context, value and derivations, and converts units.
+    accDescr: The runtime decides whether to skip the row, reads and checks the main concept, fills the remaining columns, checks CDM concept domains and converts units.
     Skip["<b>1. Skip?</b><br/>suppress_when, a drop rule,<br/>or a skipped link target"] -->|no| Fail["<b>2. Fail?</b><br/>a fail rule"]
     Fail -->|no| Concept["<b>3. Concept</b><br/>read it, run constraints"]
     Concept -->|"passed or deferred"| Fill["<b>4. Fill</b><br/>date, visit, care site,<br/>value, derivations"]
-    Fill --> Units["<b>5. Units</b><br/>convert, check the range"]
+    Fill --> Units["<b>5. CDM domains and units</b><br/>check concept columns, convert units,<br/>check the written unit and range"]
     Units --> Row(["Row fragment"])
     Skip -->|yes| Skipped(["Row skipped,<br/>decision recorded"])
     Fail -->|yes| Invalid(["invalid"])
     Concept -->|"a check failed"| Invalid
+    Units -->|"a check failed"| Invalid
     Fill -->|"an input is missing<br/>or unreadable"| Issue(["Issue recorded"])
 ```
 
@@ -355,6 +364,8 @@ context:
 
 The fixed concept reference names an exact member in the runtime registry using `value_set.unit.label`. A binding for a source that records units can use `context: {unit: reported_unit}` with a concept ID in the record's `reported_unit` field. Both bindings use the same shape and its unit policy. The result's `fixed_inputs` lists each fixed input read, with its namespace, name, reference and resolved concept ID. If the shape converts a measurement, the fixed input still records the supplied unit ID.
 
+Fixed concepts can supply the row concept, unit, operator, or a coded or ordinal value that takes a concept ID directly. Every use of that input must be a concept position. Numeric values and source codes used as map keys need record keys.
+
 `runtime.check_binding(binding)` returns every problem with a binding, and `project()` raises `BindingError` if there are any:
 
 | Issue | Meaning |
@@ -364,6 +375,8 @@ The fixed concept reference names an exact member in the runtime registry using 
 | `unbound_role`, `unbound_context`, `unbound_code_group` | The shape needs something the binding does not supply. |
 | `ambiguous_code` | A code appears in more than one code group. |
 | `unresolved_fixed_concept` | A fixed reference does not resolve to a positive exact member in the runtime registry. |
+| `fixed_input_requires_concept_position` | A fixed concept supplies an input that is unused or used outside a concept position. |
+| `invalid_column_concept` | A static or fixed concept fails a CDM column domain or standardness check. The issue names the row and column and includes the check. |
 
 Save a binding with `binding.model_dump_json()` and load it with `ShapeBinding.model_validate_json(...)`.
 

@@ -1,0 +1,161 @@
+{
+  "condition_era": {
+    "condition_concept_id": [
+      "Condition"
+    ]
+  },
+  "condition_occurrence": {
+    "condition_concept_id": [
+      "Condition"
+    ],
+    "condition_status_concept_id": [
+      "Condition Status"
+    ],
+    "condition_type_concept_id": [
+      "Type Concept"
+    ]
+  },
+  "death": {
+    "death_type_concept_id": [
+      "Type Concept"
+    ]
+  },
+  "device_exposure": {
+    "device_concept_id": [
+      "Device"
+    ],
+    "device_type_concept_id": [
+      "Type Concept"
+    ],
+    "unit_concept_id": [
+      "Unit"
+    ]
+  },
+  "dose_era": {
+    "drug_concept_id": [
+      "Drug"
+    ],
+    "unit_concept_id": [
+      "Unit"
+    ]
+  },
+  "drug_era": {
+    "drug_concept_id": [
+      "Drug"
+    ]
+  },
+  "drug_exposure": {
+    "drug_concept_id": [
+      "Drug"
+    ],
+    "drug_type_concept_id": [
+      "Type Concept"
+    ],
+    "route_concept_id": [
+      "Route"
+    ]
+  },
+  "episode": {
+    "episode_concept_id": [
+      "Episode"
+    ],
+    "episode_object_concept_id": [
+      "Procedure",
+      "Regimen"
+    ],
+    "episode_type_concept_id": [
+      "Type Concept"
+    ]
+  },
+  "episode_event": {
+    "episode_event_field_concept_id": [
+      "Metadata"
+    ]
+  },
+  "measurement": {
+    "measurement_concept_id": [
+      "Measurement"
+    ],
+    "measurement_type_concept_id": [
+      "Type Concept"
+    ],
+    "unit_concept_id": [
+      "Unit"
+    ]
+  },
+  "note": {
+    "note_type_concept_id": [
+      "Type Concept"
+    ]
+  },
+  "observation": {
+    "observation_type_concept_id": [
+      "Type Concept"
+    ],
+    "unit_concept_id": [
+      "Unit"
+    ]
+  },
+  "observation_period": {
+    "period_type_concept_id": [
+      "Type Concept"
+    ]
+  },
+  "person": {
+    "ethnicity_concept_id": [
+      "Ethnicity"
+    ],
+    "gender_concept_id": [
+      "Gender"
+    ],
+    "race_concept_id": [
+      "Race"
+    ]
+  },
+  "procedure_occurrence": {
+    "procedure_concept_id": [
+      "Procedure"
+    ],
+    "procedure_type_concept_id": [
+      "Type Concept"
+    ]
+  },
+  "provider": {
+    "gender_concept_id": [
+      "Gender"
+    ]
+  },
+  "specimen": {
+    "specimen_type_concept_id": [
+      "Type Concept"
+    ]
+  },
+  "visit_detail": {
+    "admitted_from_concept_id": [
+      "Visit"
+    ],
+    "discharged_to_concept_id": [
+      "Visit"
+    ],
+    "visit_detail_concept_id": [
+      "Visit"
+    ],
+    "visit_detail_type_concept_id": [
+      "Type Concept"
+    ]
+  },
+  "visit_occurrence": {
+    "admitted_from_concept_id": [
+      "Visit"
+    ],
+    "discharged_to_concept_id": [
+      "Visit"
+    ],
+    "visit_concept_id": [
+      "Visit"
+    ],
+    "visit_type_concept_id": [
+      "Type Concept"
+    ]
+  }
+}

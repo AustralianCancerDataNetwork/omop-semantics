@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 from pydantic import ValidationError
 from ruamel.yaml import YAML
+from shape_fixtures import write_shapes as _site
 
 from omop_semantics.links import field_concept_id
 from omop_semantics.projection import (
@@ -36,6 +37,8 @@ ANCHOR = next(iter(registry.condition_modifiers.metastatic_disease_concepts.pare
 DUE_TO_OF = 44818878
 HAS_DUE_TO = 44818780
 CONDITION_DOMAIN = 19
+TUMOUR_SIZE = 3018102
+CENTIMETRE = registry.measurements_numeric.body_size_units.cm
 
 
 class Oracle:
@@ -43,9 +46,13 @@ class Oracle:
         return concept_id == MEASUREMENT and ancestor_id == ANCHOR
 
     def is_standard(self, concept_id):
-        return concept_id == ANCHOR
+        return concept_id in {ANCHOR, PRIMARY, TUMOUR_SIZE, CENTIMETRE}
 
     def domain_of(self, concept_id):
+        if concept_id == PRIMARY:
+            return "Condition Status"
+        if concept_id == CENTIMETRE:
+            return "Unit"
         return "Condition" if concept_id == ANCHOR else "Measurement"
 
     def reverse_relationship_concept_id(self, concept_id):
@@ -71,9 +78,11 @@ def test_golden_projection(runtime, case):
     transport = json.loads(json.dumps(bundle.to_dict()))
     assert transport["status"] == case["status"]
     assert [row["fields"] for row in transport["rows"]] == case["rows"]
-    assert [check["status"] for check in transport["constraint_checks"]] == case.get(
-        "checks", []
-    )
+    assert [
+        check["status"]
+        for check in transport["constraint_checks"]
+        if check["origin"] == "shape"
+    ] == case.get("checks", [])
     assert transport["value_decisions"] == case.get("decisions", [])
     assert transport["links"] == case.get("links", [])
     assert transport["issues"] == case.get("issues", [])
@@ -279,6 +288,84 @@ def test_fixed_concept_can_supply_a_role(runtime):
     )
 
 
+def test_binding_rejects_fixed_concept_for_numeric_value(runtime):
+    binding = ShapeBinding.model_validate(
+        {
+            "shape": "numeric_measurement",
+            "roles": {
+                "concept": "measurement",
+                "value": {
+                    "fixed": {"concept": "measurements_numeric.body_size_units.inch"}
+                },
+            },
+        }
+    )
+    with pytest.raises(
+        BindingError, match=r"fixed_input_requires_concept_position 'role\.value'"
+    ):
+        runtime.project(binding, {"measurement": MEASUREMENT})
+
+
+def test_binding_rejects_fixed_concept_shared_by_concept_and_numeric_value(tmp_path):
+    shape = {
+        "name": "shared_input",
+        "version": "1",
+        "roles": ["shared"],
+        "rows": [
+            {
+                "id": "measurement",
+                "profile": "measurement_numeric",
+                "concept": {"role": "shared"},
+                "value": {"kind": "numeric", "source": {"role": "shared"}},
+            }
+        ],
+    }
+    runtime = ShapeRuntime.from_yaml_paths([_site(tmp_path, shape)])
+    binding = ShapeBinding.model_validate(
+        {
+            "shape": "shared_input",
+            "roles": {
+                "shared": {
+                    "fixed": {"concept": "measurements_numeric.lab_measurements.fev1"}
+                }
+            },
+        }
+    )
+    assert runtime.check_binding(binding) == (
+        BindingIssue(
+            BindingIssueCode.fixed_input_requires_concept_position, "role.shared"
+        ),
+    )
+
+
+def test_fixed_concept_can_supply_a_direct_coded_value_but_not_a_map_key(runtime):
+    fixed = {"fixed": {"concept": "observations.yes_no_answers.yes"}}
+    direct = ShapeBinding.model_validate(
+        {
+            "shape": "coded_measurement",
+            "roles": {"concept": "measurement", "value": fixed},
+        }
+    )
+    result = runtime.project(direct, {"measurement": MEASUREMENT})
+    assert (
+        result.rows[0].fields["value_as_concept_id"]
+        == registry.observations.yes_no_answers.yes
+    )
+
+    mapped = ShapeBinding.model_validate(
+        {
+            "shape": "yes_no_observation",
+            "roles": {"concept": "observation", "answer": fixed},
+            "codes": {"yes": ["Y"], "no": ["N"]},
+        }
+    )
+    assert runtime.check_binding(mapped) == (
+        BindingIssue(
+            BindingIssueCode.fixed_input_requires_concept_position, "role.answer"
+        ),
+    )
+
+
 @pytest.mark.parametrize(
     "reference",
     [
@@ -396,12 +483,6 @@ def test_partial_invalid_and_context_ids(runtime):
     )
     assert runtime.project(binding, {"c": 0, "site/key": 0}).status == "invalid"
     assert runtime.project(binding, {"c": 0}).status == "partial"
-
-
-def _site(tmp_path, shape):
-    path = tmp_path / "site.yaml"
-    YAML_LOADER.dump({"shapes": [shape]}, path)
-    return path
 
 
 def test_layers_replace_whole_shapes_in_order_and_discover(tmp_path):
@@ -1135,11 +1216,11 @@ def test_required_target_constraint_failure_drops_source():
         binding,
         {
             "dx": MEASUREMENT,
-            "size_concept": 3018102,
+            "size_concept": TUMOUR_SIZE,
             "size": 2.4,
             "visit_date": "2026-03-04",
             "visit": 1,
-            "unit": 8582,
+            "unit": CENTIMETRE,
         },
     )
     assert result.status == "invalid"

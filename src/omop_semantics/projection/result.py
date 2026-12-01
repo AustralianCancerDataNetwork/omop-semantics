@@ -35,6 +35,11 @@ class CheckStatus(StrEnum):
     failed = "failed"
 
 
+class CheckOrigin(StrEnum):
+    cdm = "cdm"
+    shape = "shape"
+
+
 class IssueCode(StrEnum):
     missing_input = "missing_input"
     invalid_input = "invalid_input"
@@ -52,6 +57,7 @@ class ConstraintCheck:
     concept_id: int
     reference: str | None
     status: CheckStatus
+    origin: CheckOrigin
 
 
 @dataclass(frozen=True)

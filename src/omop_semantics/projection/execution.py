@@ -8,10 +8,13 @@ from numbers import Integral, Real
 from types import MappingProxyType
 from typing import Any
 
+from omop_semantics.cdm_domains import CDM_COLUMN_DOMAINS
 from omop_semantics.profiles import ProjectedOutputRow
+from omop_semantics.schema.generated_models.omop_semantic_registry import CdmTable
 from omop_semantics.unknowns import UNKNOWN
 
 from .binding import ResolvedBinding
+from .column_checks import check_column_fields
 from .compiler import (
     CompiledConstraint,
     CompiledFactRelationship,
@@ -37,6 +40,7 @@ from .models import (
 )
 from .result import (
     BoundRow,
+    CheckOrigin,
     CheckStatus,
     ConstraintCheck,
     EventLink,
@@ -302,6 +306,7 @@ class _Projection:
         default_factory=list, init=False
     )
     checks: list[ConstraintCheck] = field(default_factory=list, init=False)
+    cdm_checks: set[ConstraintCheck] = field(default_factory=set, init=False)
     issues: list[ProjectionIssue] = field(default_factory=list, init=False)
     decisions: list[ValueDecision] = field(default_factory=list, init=False)
     link_decisions: list[LinkDecision] = field(default_factory=list, init=False)
@@ -432,6 +437,7 @@ class _Projection:
                 concept,
                 check.rule.reference,
                 _check(check, concept, self.oracle),
+                CheckOrigin.shape,
             )
             for check in compiled.constraints
             if concept is not None
@@ -453,14 +459,8 @@ class _Projection:
             self._value(compiled, fields)
         self._derive(compiled, fields)
 
-        if (
-            compiled.units is not None
-            and profile.unit_slot is not None
-            and profile.value_slot is not None
-        ):
-            self._normalize_units(
-                compiled.units, fields, profile.unit_slot, profile.value_slot
-            )
+        if not self._check_columns_and_normalize_units(compiled, fields):
+            return
         if (
             "range_low" in fields
             and "range_high" in fields
@@ -471,6 +471,38 @@ class _Projection:
         if compiled.ordinal and profile.value_slot is not None and policy is None:
             rank = compiled.ordinal.index(fields[profile.value_slot]) + 1
         self.rows[row.id] = ProjectedOutputRow(row.id, profile, fields, rank)
+
+    def _check_columns_and_normalize_units(
+        self, compiled: CompiledRow, fields: dict[str, Any]
+    ) -> bool:
+        row = compiled.row.id
+        domains = compiled.column_domains
+        if not self._record_column_checks(row, fields, domains):
+            return False
+        unit_slot = compiled.profile.unit_slot
+        value_slot = compiled.profile.value_slot
+        if compiled.units is None or unit_slot is None or value_slot is None:
+            return True
+        supplied = fields[unit_slot]
+        self._normalize_units(compiled.units, fields, unit_slot, value_slot)
+        return supplied == fields[unit_slot] or self._record_column_checks(
+            row, {unit_slot: fields[unit_slot]}, domains
+        )
+
+    def _record_column_checks(
+        self,
+        row: str,
+        fields: Mapping[str, Any],
+        domains: Mapping[str, tuple[str, ...]],
+    ) -> bool:
+        checks = check_column_fields(row, fields, domains, self.oracle)
+        for check in checks:
+            if check not in self.cdm_checks:
+                self.cdm_checks.add(check)
+                self.checks.append(check)
+        failed = any(check.status == CheckStatus.failed for check in checks)
+        self.failed |= failed
+        return not failed
 
     def _derive(self, compiled: CompiledRow, fields: dict[str, Any]) -> None:
         row = compiled.row
@@ -609,9 +641,39 @@ class _Projection:
             return
         try:
             target = self._link_target(compiled)
-            self.links.append(_resolve_link(compiled, target, self.oracle))
+            result = _resolve_link(compiled, target, self.oracle)
         except _InputError as exc:
             self._issue(link.source_row, exc)
+            return
+        if self._check_link_columns(result):
+            self.links.append(result)
+        else:
+            self.rows.pop(link.source_row)
+
+    def _check_link_columns(self, link: EventLink | FactRelationshipLink) -> bool:
+        if isinstance(link, EventLink):
+            domains = CDM_COLUMN_DOMAINS.get(link.mechanism.linking_table, {})
+            return self._record_column_checks(link.source, link.fields, domains)
+        domains = CDM_COLUMN_DOMAINS.get(CdmTable.fact_relationship, {})
+        return all(
+            self._record_column_checks(link.source, row, domains) for row in link.rows
+        )
+
+    def emit_links(self, links: tuple[CompiledLink, ...]) -> None:
+        row_count = len(self.rows)
+        for link in links:
+            self.emit_link(link)
+        if len(self.rows) != row_count:
+            self.drop_dependants_of_failed_targets(links)
+            self.links = [
+                link
+                for link in self.links
+                if link.source in self.rows
+                and (
+                    not isinstance(link.target, LocalRow)
+                    or link.target.row in self.rows
+                )
+            ]
 
     def _link_target(self, compiled: CompiledLink) -> BoundRow | LocalRow:
         link = compiled.link
@@ -652,8 +714,7 @@ def project(
     for row, policy in zip(shape.rows, policies, strict=True):
         projection.emit_row(row, policy)
     projection.drop_dependants_of_failed_targets(shape.links)
-    for link in shape.links:
-        projection.emit_link(link)
+    projection.emit_links(shape.links)
     return ProjectionResult(
         shape.shape.name,
         shape.shape.version,

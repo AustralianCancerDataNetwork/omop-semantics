@@ -1,11 +1,14 @@
 """Resolve and validate authoring references before projecting any record."""
 
 import json
-from collections.abc import Mapping
+from collections import Counter
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from hashlib import sha256
 from math import isfinite
 from types import MappingProxyType
+
+from pydantic import BaseModel
 
 from omop_semantics.links import LINK_MECHANISMS, LinkMechanism, field_concept_id
 from omop_semantics.profiles import (
@@ -20,9 +23,10 @@ from .models import (
     BindingMap,
     Coded,
     CodeMap,
-    ClinicalDomain,
+    ConceptDomain,
     ConceptMapEntry,
     Constraint,
+    ContextInput,
     ExternalMap,
     Input,
     Link,
@@ -78,6 +82,20 @@ class CompiledRow:
     ordinal: tuple[int, ...]
     units: CompiledUnits | None
     derivation_maps: tuple[CompiledMap, ...]
+    column_domains: Mapping[str, tuple[str, ...]]
+
+    def concept_inputs(self) -> Iterator[tuple[str, Input]]:
+        profile, value = self.profile, self.row.value
+        if not isinstance(self.row.concept, str):
+            yield profile.concept_slot, self.row.concept
+        if isinstance(value, NumericWithUnit) and profile.unit_slot is not None:
+            yield profile.unit_slot, value.unit.source
+        if isinstance(value, (Numeric, NumericWithUnit)):
+            if value.operator is not None and profile.operator_slot is not None:
+                yield profile.operator_slot, value.operator
+        if isinstance(value, (Coded, Ordinal)) and value.mapping is None:
+            if profile.value_slot is not None:
+                yield profile.value_slot, value.source
 
 
 @dataclass(frozen=True)
@@ -97,15 +115,15 @@ class CompiledFactRelationship:
     link: Link
     target_table: str
     relationship_concept_id: int
-    source_domain: ClinicalDomain
-    target_domain: ClinicalDomain
+    source_domain: ConceptDomain
+    target_domain: ConceptDomain
 
     target_slot = "fact_id_2"
 
 
 CompiledLink = CompiledEventLink | CompiledFactRelationship
 
-_FACT_DOMAINS = {CdmTable.condition_occurrence.value: ClinicalDomain.condition}
+_FACT_DOMAINS = {CdmTable.condition_occurrence.value: ConceptDomain.condition}
 
 
 @dataclass(frozen=True)
@@ -114,6 +132,28 @@ class CompiledShape:
     rows: tuple[CompiledRow, ...]
     links: tuple[CompiledLink, ...]
     source: str
+    fixed_concept_inputs: frozenset[Input]
+
+
+def _input_uses(node: object) -> Iterator[Input]:
+    if isinstance(node, (RoleInput, ContextInput)):
+        yield node
+    elif isinstance(node, BaseModel):
+        for _, child in node:
+            yield from _input_uses(child)
+    elif isinstance(node, tuple):
+        for child in node:
+            yield from _input_uses(child)
+
+
+def _fixed_concept_inputs(
+    shape: OmopShape, rows: tuple[CompiledRow, ...]
+) -> frozenset[Input]:
+    all_uses = Counter(_input_uses(shape))
+    concept_uses = Counter(source for row in rows for _, source in row.concept_inputs())
+    return frozenset(
+        source for source, count in concept_uses.items() if count == all_uses[source]
+    )
 
 
 def require(condition: object, key: str, message: str) -> None:
@@ -184,7 +224,9 @@ class ShapeCompiler:
             "links",
             "multiple links write the same fields",
         )
-        return CompiledShape(shape, compiled, links, source)
+        return CompiledShape(
+            shape, compiled, links, source, _fixed_concept_inputs(shape, compiled)
+        )
 
     def _profile(self, name: str, key: str) -> RuntimeProjectionProfile:
         try:
@@ -359,6 +401,7 @@ class ShapeCompiler:
             ordinal,
             units,
             derivations,
+            profile.column_domains(),
         )
 
     def _context(

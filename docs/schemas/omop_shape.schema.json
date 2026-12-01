@@ -90,22 +90,6 @@
       "title": "CdmTable",
       "type": "string"
     },
-    "ClinicalDomain": {
-      "description": "Domains supported for event concepts in the CDM projection contract.",
-      "enum": [
-        "Condition",
-        "Device",
-        "Drug",
-        "Episode",
-        "Measurement",
-        "Observation",
-        "Procedure",
-        "Specimen",
-        "Visit"
-      ],
-      "title": "ClinicalDomain",
-      "type": "string"
-    },
     "Coded": {
       "additionalProperties": false,
       "properties": {
@@ -153,6 +137,31 @@
       ],
       "title": "Coded",
       "type": "object"
+    },
+    "ConceptDomain": {
+      "description": "Domains named by the CDM rules or supported by shape constraints.",
+      "enum": [
+        "Condition",
+        "Condition Status",
+        "Device",
+        "Drug",
+        "Episode",
+        "Ethnicity",
+        "Gender",
+        "Measurement",
+        "Metadata",
+        "Observation",
+        "Procedure",
+        "Race",
+        "Regimen",
+        "Route",
+        "Specimen",
+        "Type Concept",
+        "Unit",
+        "Visit"
+      ],
+      "title": "ConceptDomain",
+      "type": "string"
     },
     "ConceptMapEntry": {
       "additionalProperties": false,
@@ -331,7 +340,7 @@
           "type": "string"
         },
         "reference": {
-          "$ref": "#/$defs/ClinicalDomain"
+          "$ref": "#/$defs/ConceptDomain"
         }
       },
       "required": [

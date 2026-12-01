@@ -65,7 +65,10 @@ def test_example_1_yes_no_gate(runtime, answer, status, decision, issues):
     assert decisions == ([decision] if decision else [])
     assert [issue.code for issue in result.issues] == issues
     if status == "ok":
-        assert [check.status for check in result.constraint_checks] == ["deferred"]
+        assert [(check.origin, check.status) for check in result.constraint_checks] == [
+            ("shape", "deferred"),
+            ("cdm", "deferred"),
+        ]
 
 
 WEIGHT = ShapeBinding(
