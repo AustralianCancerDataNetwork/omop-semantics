@@ -13,6 +13,7 @@ from omop_semantics.unknowns import UNKNOWN
 
 from .compiler import (
     CompiledConstraint,
+    CompiledFactRelationship,
     CompiledGroup,
     CompiledLink,
     CompiledMap,
@@ -39,6 +40,7 @@ from .result import (
     CheckStatus,
     ConstraintCheck,
     EventLink,
+    FactRelationshipLink,
     IssueCode,
     LinkDecision,
     LocalRow,
@@ -54,6 +56,53 @@ class _InputError(ValueError):
     def __init__(self, slot: str, code: IssueCode = IssueCode.invalid_input) -> None:
         self.slot = slot
         self.code = code
+
+
+def _link_vocabulary_id(concept_id: int | None, slot: str) -> int:
+    if type(concept_id) is not int or concept_id <= 0:
+        raise _InputError(slot, IssueCode.unresolved_link_vocabulary)
+    return concept_id
+
+
+def _resolve_fact_relationship(
+    compiled: CompiledFactRelationship,
+    target: BoundRow | LocalRow,
+    oracle: VocabularyOracle | None,
+) -> FactRelationshipLink:
+    if oracle is None:
+        raise _InputError(
+            "relationship_concept_id", IssueCode.unresolved_link_vocabulary
+        )
+    reverse = _link_vocabulary_id(
+        oracle.reverse_relationship_concept_id(compiled.relationship_concept_id),
+        "relationship_concept_id",
+    )
+    source_domain = _link_vocabulary_id(
+        oracle.domain_concept_id(compiled.source_domain.value), "domain_concept_id_1"
+    )
+    target_domain = _link_vocabulary_id(
+        oracle.domain_concept_id(compiled.target_domain.value), "domain_concept_id_2"
+    )
+    return FactRelationshipLink(
+        source=compiled.link.source_row,
+        target=target,
+        relationship_concept_id=compiled.relationship_concept_id,
+        reverse_relationship_concept_id=reverse,
+        source_domain_concept_id=source_domain,
+        target_domain_concept_id=target_domain,
+    )
+
+
+def _resolve_link(
+    compiled: CompiledLink,
+    target: BoundRow | LocalRow,
+    oracle: VocabularyOracle | None,
+) -> EventLink | FactRelationshipLink:
+    if isinstance(compiled, CompiledFactRelationship):
+        return _resolve_fact_relationship(compiled, target, oracle)
+    return EventLink(
+        compiled.link.source_row, target, compiled.mechanism, compiled.field_concept
+    )
 
 
 def _absent(raw: Any) -> bool:
@@ -238,7 +287,9 @@ class _Projection:
     inputs: _BoundInputs
     oracle: VocabularyOracle | None
     rows: dict[str, ProjectedOutputRow] = field(default_factory=dict, init=False)
-    links: list[EventLink] = field(default_factory=list, init=False)
+    links: list[EventLink | FactRelationshipLink] = field(
+        default_factory=list, init=False
+    )
     checks: list[ConstraintCheck] = field(default_factory=list, init=False)
     issues: list[ProjectionIssue] = field(default_factory=list, init=False)
     decisions: list[ValueDecision] = field(default_factory=list, init=False)
@@ -328,7 +379,7 @@ class _Projection:
                 self._issue(
                     link.source_row,
                     _InputError(
-                        item.mechanism.event_id_column,
+                        item.target_slot,
                         IssueCode.missing_link_target,
                     ),
                 )
@@ -547,18 +598,13 @@ class _Projection:
             return
         try:
             target = self._link_target(compiled)
+            self.links.append(_resolve_link(compiled, target, self.oracle))
         except _InputError as exc:
             self._issue(link.source_row, exc)
-            return
-        self.links.append(
-            EventLink(
-                link.source_row, target, compiled.mechanism, compiled.field_concept
-            )
-        )
 
     def _link_target(self, compiled: CompiledLink) -> BoundRow | LocalRow:
         link = compiled.link
-        slot = compiled.mechanism.event_id_column
+        slot = compiled.target_slot
         if link.target_row is not None:
             if link.target_row not in self.rows:
                 raise _InputError(slot, IssueCode.missing_link_target)

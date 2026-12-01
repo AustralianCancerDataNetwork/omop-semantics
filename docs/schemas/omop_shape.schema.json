@@ -408,6 +408,19 @@
           "title": "Mechanism",
           "type": "string"
         },
+        "relationship_concept_id": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Relationship Concept Id"
+        },
         "target_row": {
           "anyOf": [
             {

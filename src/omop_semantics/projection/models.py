@@ -274,6 +274,7 @@ class Row(_Model):
 class Link(_Model):
     source_row: Name
     mechanism: Name
+    relationship_concept_id: Annotated[int, Field(strict=True, gt=0)] | None = None
     target_row: Name | None = None
     target_item: Input | None = None
     target_table: CdmTable | None = None

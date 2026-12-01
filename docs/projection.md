@@ -78,6 +78,8 @@ A projected row holds the clinical columns. The loader fills the identifiers and
 
 The link names its target by row, as `{"row": "diagnosis"}`, because the condition has no ID until it is inserted. Insert the condition first, then write its new ID into `measurement_event_id`.
 
+For a `fact_relationship` link, the loader uses the two row payloads in the result. It assigns IDs to both facts, resolves the local row references in the pair, then writes both directions to `fact_relationship`. If one fact was materialized by an earlier projection, its ID is supplied through the binding. [Authoring fact relationship links](projection-authoring.md#fact-relationship-links)
+
 ## Decisions and issues in the result
 
 The result lists a decision or an issue for each row or field that was not produced. For a yes/no screening question, a "no" and an unanswered question both give no rows. The result records a `drop` decision with the code `0` for the first, and a `drop` decision with the reason `missing` for the second. An unexpected code such as `9` makes the result `invalid` (see [stroke screening](projection-examples.md#worked-example-1-a-stroke-screening-question)).

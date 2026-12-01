@@ -73,7 +73,7 @@ The rest of this page covers each field in turn.
 | `optional_roles`, `optional_context` | Inputs a binding may leave out. Each must also be listed in `roles` or `context`. |
 | `code_groups` | Named groups of source codes, such as `yes` and `no`, that each binding fills in. |
 | `rows` | One or more CDM rows. |
-| `links` | Event links between rows. |
+| `links` | Relationships between a projected row and another local or bound row. |
 | `notes` | Free text for reviewers. |
 
 Roles and context are handled the same way at runtime. Keeping them separate shows a reader which inputs carry the clinical meaning.
@@ -241,13 +241,15 @@ class VocabularyOracle(Protocol):
     def is_descendant(self, concept_id: int, ancestor_id: int) -> bool: ...
     def is_standard(self, concept_id: int) -> bool: ...
     def domain_of(self, concept_id: int) -> str | None: ...
+    def reverse_relationship_concept_id(self, concept_id: int) -> int | None: ...
+    def domain_concept_id(self, domain_id: str) -> int | None: ...
 ```
 
 Without an oracle, checks that the registry alone can answer still run. For example, a concept that is itself an anchor passes `descendants`. Other checks are reported as `deferred` and do not count as passed. A failed check makes the result `invalid`.
 
 ## Links
 
-A link fills a row's event columns so that it points at another row.
+Use event fields for relationships the core CDM models directly, such as a measurement that describes a condition. Use `fact_relationship` for relationships such as one condition being due to another.
 
 ```yaml
 links:
@@ -261,17 +263,37 @@ links:
     when: {source: {context: link_it}, test: in, codes: ["yes"]}
 ```
 
-The first link points at another row in the same shape. The second points at a row already in the CDM, read from the record as `{"table": ..., "id": ...}` or a `BoundRow`.
+The first link points at another row in the same shape. The second reads its target from the record as `{"table": ..., "id": ...}` or a `BoundRow`. The target can come from an earlier projection once the caller has assigned its CDM ID.
 
 | Mechanism | Table of the source row | Columns written |
 | --- | --- | --- |
 | `measurement` | `measurement` | `measurement_event_id`, `meas_event_field_concept_id` |
 | `observation` | `observation` | `observation_event_id`, `obs_event_field_concept_id` |
 | `episode_event` | `episode_event` | `event_id`, `episode_event_field_concept_id` |
+| `fact_relationship` | `condition_occurrence` | Two `fact_relationship` rows, one in each direction (see [Fact relationship links](#fact-relationship-links)) |
 
 A link to a row in the same shape gives the target's row ID, such as `{"row": "diagnosis"}`. The loader inserts the target first and writes its new ID into the event column (see [Columns filled by the loader](projection.md#columns-filled-by-the-loader)).
 
-If a required local target is suppressed or cannot be built, its link is skipped and a `link_decision` records whether the target was suppressed or failed. The source row is dropped and a `missing_link_target` issue identifies the event column. Set `required_target: false` to keep the source row when its local target is unavailable. Links to a bound row continue to report a missing target without dropping the source row.
+If a required local target is suppressed or cannot be built, projection drops the source and records a `link_decision` with the target state. A failed target also produces a `missing_link_target` issue. Set `required_target: false` to keep the source row when its local target is unavailable. A missing bound target produces a `missing_link_target` issue and the source row is kept.
+
+### Fact relationship links
+
+Declare a positive integer `relationship_concept_id` for the direction from `source_row` to the target. The supported endpoint table is `condition_occurrence`. The example links a cause to a previously projected syndrome.
+
+```yaml
+links:
+  - source_row: cause
+    mechanism: fact_relationship
+    relationship_concept_id: 44818878 # Due to of
+    target_item: {role: syndrome}
+    target_table: condition_occurrence
+```
+
+Declare `syndrome` in the shape's roles, bind it to a record key, and supply the syndrome as a `BoundRow("condition_occurrence", syndrome_id)` in that record. To link within one projection, use `target_row` with the local row name. A `when` predicate may gate either endpoint form.
+
+For an active link, the oracle resolves the reverse relationship through the vocabulary's `RELATIONSHIP.reverse_relationship_id`. It supplies the endpoint IDs for `domain_concept_id_1` and `domain_concept_id_2` from the `DOMAIN` table. The endpoint tables determine which domains to look up. If the oracle or a lookup is unavailable, projection reports an `unresolved_link_vocabulary` issue and retains the clinical rows. That issue makes an otherwise successful result `partial` and the link emits no relationship rows.
+
+`ProjectionResult.links` contains a `FactRelationshipLink` whose `rows` hold the two CDM row payloads, declared direction first. The reverse row swaps both endpoints and uses the reverse relationship concept. The payloads appear under `rows` on the serialized link. After assigning CDM IDs to the clinical rows, resolve each `LocalRow` reference and load both `fact_relationship` rows together.
 
 ## How a row is built
 

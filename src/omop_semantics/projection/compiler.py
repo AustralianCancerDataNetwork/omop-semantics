@@ -13,12 +13,14 @@ from omop_semantics.profiles import (
     RuntimeProjectionProfile,
 )
 from omop_semantics.runtime.value_sets import RuntimeSemanticUnit, RuntimeValueSets
+from omop_semantics.schema.generated_models.omop_semantic_registry import CdmTable
 from omop_semantics.unknowns import UNKNOWN
 
 from .models import (
     BindingMap,
     Coded,
     CodeMap,
+    ClinicalDomain,
     ConceptMapEntry,
     Constraint,
     ExternalMap,
@@ -79,11 +81,31 @@ class CompiledRow:
 
 
 @dataclass(frozen=True)
-class CompiledLink:
+class CompiledEventLink:
     link: Link
     mechanism: LinkMechanism
     target_table: str
     field_concept: int
+
+    @property
+    def target_slot(self) -> str:
+        return self.mechanism.event_id_column
+
+
+@dataclass(frozen=True)
+class CompiledFactRelationship:
+    link: Link
+    target_table: str
+    relationship_concept_id: int
+    source_domain: ClinicalDomain
+    target_domain: ClinicalDomain
+
+    target_slot = "fact_id_2"
+
+
+CompiledLink = CompiledEventLink | CompiledFactRelationship
+
+_FACT_DOMAINS = {CdmTable.condition_occurrence.value: ClinicalDomain.condition}
 
 
 @dataclass(frozen=True)
@@ -136,11 +158,12 @@ class ShapeCompiler:
             self._link(link, index, shape, profiles)
             for index, link in enumerate(shape.links)
         )
-        fields = {
-            (link.link.source_row, link.mechanism.event_id_column) for link in links
-        }
+        event_links = [link for link in links if isinstance(link, CompiledEventLink)]
+        fields = {(link.link.source_row, link.target_slot) for link in event_links}
         require(
-            len(fields) == len(links), "links", "multiple links write the same fields"
+            len(fields) == len(event_links),
+            "links",
+            "multiple links write the same fields",
         )
         return CompiledShape(shape, compiled, links, source)
 
@@ -511,6 +534,10 @@ class ShapeCompiler:
     ) -> CompiledLink:
         key = f"links[{index}]"
         require(link.source_row in profiles, f"{key}.source_row", "unknown row")
+        source_table = profiles[link.source_row].cdm_table
+        if link.mechanism == CdmTable.fact_relationship:
+            target_table = self._link_target_table(link, shape, profiles, key)
+            return self._fact_relationship(link, source_table, target_table, key)
         require(
             link.mechanism in LINK_MECHANISMS,
             f"{key}.mechanism",
@@ -518,10 +545,29 @@ class ShapeCompiler:
         )
         mechanism = LINK_MECHANISMS[link.mechanism]
         require(
-            mechanism.linking_table == profiles[link.source_row].cdm_table,
+            link.relationship_concept_id is None,
+            f"{key}.relationship_concept_id",
+            "only allowed for fact_relationship",
+        )
+        require(
+            mechanism.linking_table == source_table,
             f"{key}.mechanism",
             "source row has the wrong CDM table",
         )
+        target_table = self._link_target_table(link, shape, profiles, key)
+        try:
+            field_concept = field_concept_id(target_table)
+        except ValueError as exc:
+            raise ValueError(f"{key}: {exc}") from exc
+        return CompiledEventLink(link, mechanism, target_table, field_concept)
+
+    def _link_target_table(
+        self,
+        link: Link,
+        shape: OmopShape,
+        profiles: Mapping[str, RuntimeProjectionProfile],
+        key: str,
+    ) -> str:
         self._predicate(link.when, shape, f"{key}.when")
         if link.target_row is not None:
             require(
@@ -529,13 +575,35 @@ class ShapeCompiler:
                 f"{key}.target_row",
                 "unknown target or self link",
             )
-            table = profiles[link.target_row].cdm_table
-        else:
-            self._input(link.target_item, shape, f"{key}.target_item")
-            assert link.target_table is not None
-            table = link.target_table.value
-        try:
-            field_concept = field_concept_id(table)
-        except ValueError as exc:
-            raise ValueError(f"{key}: {exc}") from exc
-        return CompiledLink(link, mechanism, table, field_concept)
+            return profiles[link.target_row].cdm_table
+        self._input(link.target_item, shape, f"{key}.target_item")
+        assert link.target_table is not None
+        return link.target_table.value
+
+    @staticmethod
+    def _fact_relationship(
+        link: Link, source_table: str, target_table: str, key: str
+    ) -> CompiledFactRelationship:
+        relationship = link.relationship_concept_id
+        if relationship is None:
+            raise ValueError(
+                f"{key}.relationship_concept_id: required for fact_relationship"
+            )
+        require(
+            source_table in _FACT_DOMAINS,
+            f"{key}.source_row",
+            f"unsupported fact_relationship source table {source_table!r}",
+        )
+        target_key = "target_row" if link.target_row is not None else "target_table"
+        require(
+            target_table in _FACT_DOMAINS,
+            f"{key}.{target_key}",
+            f"unsupported fact_relationship target table {target_table!r}",
+        )
+        return CompiledFactRelationship(
+            link,
+            target_table,
+            relationship,
+            _FACT_DOMAINS[source_table],
+            _FACT_DOMAINS[target_table],
+        )

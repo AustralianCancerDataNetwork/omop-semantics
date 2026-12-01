@@ -8,6 +8,7 @@ from typing import Any, Protocol
 
 from omop_semantics.links import LinkMechanism
 from omop_semantics.profiles import ProjectedOutputRow
+from omop_semantics.schema.generated_models.omop_semantic_registry import CdmTable
 from omop_semantics.unknowns import UnknownReason
 
 from .models import ConstraintKind, SpecialMode
@@ -17,6 +18,8 @@ class VocabularyOracle(Protocol):
     def is_descendant(self, concept_id: int, ancestor_id: int) -> bool: ...
     def is_standard(self, concept_id: int) -> bool: ...
     def domain_of(self, concept_id: int) -> str | None: ...
+    def reverse_relationship_concept_id(self, concept_id: int) -> int | None: ...
+    def domain_concept_id(self, domain_id: str) -> int | None: ...
 
 
 class ProjectionStatus(StrEnum):
@@ -37,6 +40,7 @@ class IssueCode(StrEnum):
     invalid_input = "invalid_input"
     unmapped_code = "unmapped_code"
     missing_link_target = "missing_link_target"
+    unresolved_link_vocabulary = "unresolved_link_vocabulary"
     special_value_failed = "special_value_failed"
 
 
@@ -109,6 +113,65 @@ class EventLink:
             self.mechanism.field_concept_column: self.field_concept_id,
         }
 
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "source": self.source,
+            "target": asdict(self.target),
+            "mechanism": self.mechanism.name,
+            "table": self.mechanism.linking_table,
+            "fields": _link_fields_to_dict(self.fields),
+        }
+
+
+@dataclass(frozen=True)
+class FactRelationshipLink:
+    """A pair of directed rows for the CDM fact_relationship table."""
+
+    source: str
+    target: BoundRow | LocalRow
+    relationship_concept_id: int
+    reverse_relationship_concept_id: int
+    source_domain_concept_id: int
+    target_domain_concept_id: int
+
+    @property
+    def rows(self) -> tuple[dict[str, int | LocalRow], dict[str, int | LocalRow]]:
+        source_id = LocalRow(self.source)
+        target_id = self.target.id if isinstance(self.target, BoundRow) else self.target
+        return (
+            {
+                "domain_concept_id_1": self.source_domain_concept_id,
+                "fact_id_1": source_id,
+                "domain_concept_id_2": self.target_domain_concept_id,
+                "fact_id_2": target_id,
+                "relationship_concept_id": self.relationship_concept_id,
+            },
+            {
+                "domain_concept_id_1": self.target_domain_concept_id,
+                "fact_id_1": target_id,
+                "domain_concept_id_2": self.source_domain_concept_id,
+                "fact_id_2": source_id,
+                "relationship_concept_id": self.reverse_relationship_concept_id,
+            },
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        table = CdmTable.fact_relationship.value
+        return {
+            "source": self.source,
+            "target": asdict(self.target),
+            "mechanism": table,
+            "table": table,
+            "rows": [_link_fields_to_dict(row) for row in self.rows],
+        }
+
+
+def _link_fields_to_dict(fields: Mapping[str, int | LocalRow]) -> dict[str, Any]:
+    return {
+        key: asdict(value) if isinstance(value, LocalRow) else value
+        for key, value in fields.items()
+    }
+
 
 @dataclass(frozen=True)
 class ProjectionResult:
@@ -117,7 +180,7 @@ class ProjectionResult:
     registry_version: str
     status: ProjectionStatus
     rows: tuple[ProjectedOutputRow, ...]
-    links: tuple[EventLink, ...]
+    links: tuple[EventLink | FactRelationshipLink, ...]
     constraint_checks: tuple[ConstraintCheck, ...]
     issues: tuple[ProjectionIssue, ...]
     value_decisions: tuple[ValueDecision, ...]
@@ -150,19 +213,7 @@ class ProjectionResult:
                 }
                 for row in self.rows
             ],
-            "links": [
-                {
-                    "source": link.source,
-                    "target": asdict(link.target),
-                    "mechanism": link.mechanism.name,
-                    "table": link.mechanism.linking_table,
-                    "fields": {
-                        key: asdict(value) if isinstance(value, LocalRow) else value
-                        for key, value in link.fields.items()
-                    },
-                }
-                for link in self.links
-            ],
+            "links": [link.to_dict() for link in self.links],
             "constraint_checks": [asdict(check) for check in self.constraint_checks],
             "issues": [asdict(issue) for issue in self.issues],
             "value_decisions": [asdict(decision) for decision in self.value_decisions],

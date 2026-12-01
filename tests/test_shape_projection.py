@@ -12,6 +12,8 @@ from omop_semantics.projection import (
     BindingIssue,
     BindingIssueCode,
     BoundRow,
+    FactRelationshipLink,
+    LocalRow,
     OmopShape,
     ShapeBinding,
     ShapeLoadError,
@@ -29,6 +31,9 @@ OBSERVATION = (
 )
 PRIMARY = registry.condition_modifiers.condition_status.primary_diagnosis
 ANCHOR = next(iter(registry.condition_modifiers.metastatic_disease_concepts.parent_ids))
+DUE_TO_OF = 44818878
+HAS_DUE_TO = 44818780
+CONDITION_DOMAIN = 19
 
 
 class Oracle:
@@ -40,6 +45,12 @@ class Oracle:
 
     def domain_of(self, concept_id):
         return "Condition" if concept_id == ANCHOR else "Measurement"
+
+    def reverse_relationship_concept_id(self, concept_id):
+        return {DUE_TO_OF: HAS_DUE_TO, HAS_DUE_TO: DUE_TO_OF}.get(concept_id)
+
+    def domain_concept_id(self, domain_id):
+        return {"Condition": CONDITION_DOMAIN}.get(domain_id)
 
 
 @pytest.fixture
@@ -505,6 +516,196 @@ def test_schema_matches_authoring_models():
 
 def _simple_shape(name, row, **kwargs):
     return {"name": name, "version": "1", "rows": [row], **kwargs}
+
+
+@pytest.fixture
+def fact_shape():
+    return _simple_shape(
+        "condition_due_to",
+        BASE_ROW | {"id": "cause", "profile": "condition_simple"},
+        roles=["concept", "syndrome", "role"],
+        optional_roles=["syndrome", "role"],
+        links=[
+            {
+                "source_row": "cause",
+                "mechanism": "fact_relationship",
+                "relationship_concept_id": DUE_TO_OF,
+                "target_item": {"role": "syndrome"},
+                "target_table": "condition_occurrence",
+                "when": {"source": {"role": "role"}, "test": "in", "codes": ["1", "2"]},
+            }
+        ],
+    )
+
+
+@pytest.fixture
+def fact_binding():
+    return ShapeBinding(
+        shape="condition_due_to",
+        roles={"concept": "cause", "syndrome": "syndrome", "role": "role"},
+    )
+
+
+@pytest.mark.parametrize("role", ["1", "2", "3"])
+def test_fact_relationship_binds_row_from_earlier_projection(
+    tmp_path, fact_shape, fact_binding, role
+):
+    runtime = ShapeRuntime.from_yaml_paths(
+        [_site(tmp_path, fact_shape)], oracle=Oracle()
+    )
+    syndrome = runtime.project(
+        ShapeBinding(
+            shape="criteria_gate_condition",
+            roles={"concept": "syndrome", "answer": "selected"},
+            codes={"yes": ("1",), "no": ("0",)},
+        ),
+        {"syndrome": ANCHOR, "selected": "1"},
+    )
+    (syndrome_row,) = syndrome.rows
+    target = BoundRow(syndrome_row.profile.cdm_table, 42)
+    result = runtime.project(
+        fact_binding, {"cause": ANCHOR, "syndrome": target, "role": role}
+    )
+    assert result.status == "ok"
+    assert result.rows[0].fields == {"condition_concept_id": ANCHOR}
+    if role == "3":
+        assert not result.links
+        return
+    (link,) = result.links
+    assert isinstance(link, FactRelationshipLink)
+    assert link.target == target
+    assert json.loads(json.dumps(result.to_dict()))["links"] == [
+        {
+            "source": "cause",
+            "target": {"table": "condition_occurrence", "id": 42},
+            "mechanism": "fact_relationship",
+            "table": "fact_relationship",
+            "rows": [
+                {
+                    "domain_concept_id_1": CONDITION_DOMAIN,
+                    "fact_id_1": {"row": "cause"},
+                    "domain_concept_id_2": CONDITION_DOMAIN,
+                    "fact_id_2": 42,
+                    "relationship_concept_id": DUE_TO_OF,
+                },
+                {
+                    "domain_concept_id_1": CONDITION_DOMAIN,
+                    "fact_id_1": 42,
+                    "domain_concept_id_2": CONDITION_DOMAIN,
+                    "fact_id_2": {"row": "cause"},
+                    "relationship_concept_id": HAS_DUE_TO,
+                },
+            ],
+        }
+    ]
+
+
+def test_fact_relationship_uses_local_rows_and_requires_its_target(
+    tmp_path, fact_shape, fact_binding
+):
+    link = fact_shape["links"][0]
+    del link["target_item"], link["target_table"]
+    link["target_row"] = "syndrome"
+    fact_shape["rows"].append(
+        fact_shape["rows"][0] | {"id": "syndrome", "concept": {"role": "syndrome"}}
+    )
+    runtime = ShapeRuntime.from_yaml_paths(
+        [_site(tmp_path, fact_shape)], oracle=Oracle()
+    )
+    record = {"cause": ANCHOR, "syndrome": ANCHOR, "role": "1"}
+    result = runtime.project(fact_binding, record)
+    (result_link,) = result.links
+    assert isinstance(result_link, FactRelationshipLink)
+    forward, reverse = result_link.rows
+    assert (forward["fact_id_1"], forward["fact_id_2"]) == (
+        LocalRow("cause"),
+        LocalRow("syndrome"),
+    )
+    assert (reverse["fact_id_1"], reverse["fact_id_2"]) == (
+        LocalRow("syndrome"),
+        LocalRow("cause"),
+    )
+
+    missing = runtime.project(fact_binding, record | {"syndrome": None})
+    assert missing.status == "partial"
+    assert not missing.rows and not missing.links
+    assert [(issue.row, issue.slot, issue.code) for issue in missing.issues] == [
+        ("syndrome", "condition_concept_id", "missing_input"),
+        ("cause", "fact_id_2", "missing_link_target"),
+    ]
+    assert missing.link_decisions[0].target_state == "failed"
+
+
+@pytest.mark.parametrize(
+    ("target", "status", "code"),
+    [
+        (None, "partial", "missing_link_target"),
+        ({"table": "observation", "id": 42}, "invalid", "invalid_input"),
+        ({"table": "condition_occurrence", "id": 0}, "invalid", "invalid_input"),
+    ],
+)
+def test_fact_relationship_keeps_cause_when_bound_target_fails(
+    tmp_path, fact_shape, fact_binding, target, status, code
+):
+    runtime = ShapeRuntime.from_yaml_paths([_site(tmp_path, fact_shape)])
+    result = runtime.project(
+        fact_binding, {"cause": ANCHOR, "syndrome": target, "role": "1"}
+    )
+    assert result.status == status
+    assert [row.row_id for row in result.rows] == ["cause"]
+    assert not result.links
+    assert [(issue.slot, issue.code) for issue in result.issues] == [
+        ("fact_id_2", code)
+    ]
+
+
+@pytest.mark.parametrize(
+    ("lookup", "slot"),
+    [
+        (None, "relationship_concept_id"),
+        ("reverse_relationship_concept_id", "relationship_concept_id"),
+        ("domain_concept_id", "domain_concept_id_1"),
+    ],
+)
+def test_fact_relationship_requires_complete_vocabulary_resolution(
+    tmp_path, fact_shape, fact_binding, monkeypatch, lookup, slot
+):
+    oracle = None
+    if lookup is not None:
+        oracle = Oracle()
+        monkeypatch.setattr(oracle, lookup, lambda _: None)
+    runtime = ShapeRuntime.from_yaml_paths([_site(tmp_path, fact_shape)], oracle=oracle)
+    record = {"cause": ANCHOR, "syndrome": BoundRow("condition_occurrence", 42)}
+    result = runtime.project(fact_binding, record | {"role": "1"})
+    assert result.status == "partial"
+    assert [row.row_id for row in result.rows] == ["cause"]
+    assert not result.links
+    assert [(issue.slot, issue.code) for issue in result.issues] == [
+        (slot, "unresolved_link_vocabulary")
+    ]
+    inactive = runtime.project(fact_binding, record | {"role": "3"})
+    assert inactive.status == "ok"
+    assert not inactive.issues and not inactive.links
+
+
+@pytest.mark.parametrize(
+    ("change", "key", "message"),
+    [
+        ({"relationship_concept_id": None}, "relationship_concept_id", "required"),
+        ({"relationship_concept_id": 0}, "relationship_concept_id", "greater than 0"),
+        ({"relationship_concept_id": True}, "relationship_concept_id", "valid integer"),
+        ({"mechanism": "observation"}, "relationship_concept_id", "only allowed"),
+        ({"target_table": "observation"}, "target_table", "unsupported"),
+        ({"source_row": "observation"}, "source_row", "unsupported"),
+    ],
+)
+def test_fact_relationship_validates_authoring(
+    tmp_path, fact_shape, change, key, message
+):
+    fact_shape["rows"].append(BASE_ROW)
+    fact_shape["links"][0].update(change)
+    with pytest.raises(ShapeLoadError, match=rf"links\[0\]\.{key}.*{message}"):
+        ShapeRuntime.from_yaml_paths([_site(tmp_path, fact_shape)])
 
 
 def test_binding_checks_required_optional_and_unknown_wiring(runtime):
