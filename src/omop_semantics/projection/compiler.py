@@ -141,7 +141,10 @@ def _input_uses(node: object) -> Iterator[Input]:
     elif isinstance(node, BaseModel):
         for _, child in node:
             yield from _input_uses(child)
-    elif isinstance(node, tuple):
+    elif isinstance(node, Mapping):
+        for child in node.values():
+            yield from _input_uses(child)
+    elif isinstance(node, (tuple, list, set, frozenset)):
         for child in node:
             yield from _input_uses(child)
 

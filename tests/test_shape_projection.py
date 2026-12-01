@@ -1731,3 +1731,15 @@ def test_descendant_exclusions_are_scoped_to_their_group(tmp_path):
         runtime.project(binding, {"concept": ANCHOR}).constraint_checks[0].status
         == "passed"
     )
+
+
+def test_input_uses_follow_mappings_and_lists() -> None:
+    from omop_semantics.projection.compiler import _input_uses
+    from omop_semantics.projection.models import ContextInput, RoleInput
+
+    role, context = RoleInput(role="value"), ContextInput(context="unit")
+    node = {"rows": [role, {"nested": (context, [role])}], "set": frozenset({context})}
+
+    assert sorted(map(repr, _input_uses(node))) == sorted(
+        map(repr, [role, context, role, context])
+    )
