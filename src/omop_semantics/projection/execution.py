@@ -1,7 +1,8 @@
 """Execute a compiled shape against one bound source record."""
 
+from calendar import monthrange
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from math import isfinite
 from numbers import Integral, Real
@@ -28,11 +29,13 @@ from .compiler import (
 from .models import (
     ConstraintKind,
     ContextInput,
+    EventDateParts,
     Input,
     MembershipPredicate,
     Numeric,
     NumericWithUnit,
     PartialDate,
+    PartsDateSource,
     Predicate,
     RoleInput,
     SpecialMode,
@@ -43,6 +46,7 @@ from .result import (
     CheckOrigin,
     CheckStatus,
     ConstraintCheck,
+    EstimatedDate,
     EventLink,
     FactRelationshipLink,
     FixedInputUse,
@@ -202,6 +206,13 @@ def _event_date(raw: Any, slot: str) -> date:
     raise _InputError(slot)
 
 
+def _calendar_date(year: int, month: int, day: int, slot: str) -> date:
+    try:
+        return date(year, month, day)
+    except (ValueError, OverflowError):
+        raise _InputError(slot) from None
+
+
 def _group_check(
     group: CompiledGroup, concept: int, oracle: VocabularyOracle | None
 ) -> CheckStatus:
@@ -310,6 +321,7 @@ class _Projection:
     issues: list[ProjectionIssue] = field(default_factory=list, init=False)
     decisions: list[ValueDecision] = field(default_factory=list, init=False)
     link_decisions: list[LinkDecision] = field(default_factory=list, init=False)
+    estimated_dates: list[EstimatedDate] = field(default_factory=list, init=False)
     suppressed: set[str] = field(default_factory=set, init=False)
     incomplete: bool = field(default=False, init=False)
     failed: bool = field(default=False, init=False)
@@ -524,14 +536,7 @@ class _Projection:
         context, profile = compiled.row.context, compiled.profile
         slot = profile.event_date_slot
         if context.event_date and slot is not None:
-            for option in context.event_date:
-                if self.inputs.matches(option.when):
-                    value = self.inputs.read(option.source)
-                    if not _absent(value):
-                        fields[slot] = _event_date(value, slot)
-                        break
-            else:
-                raise _InputError(slot, IssueCode.missing_input)
+            fields[slot] = self._row_event_date(compiled, slot)
 
         for ref, slot in (
             (context.visit, profile.visit_slot),
@@ -539,6 +544,94 @@ class _Projection:
         ):
             if ref is not None and slot is not None:
                 fields[slot] = _integer(self.inputs.read(ref), slot, minimum=1)
+
+    def _row_event_date(self, compiled: CompiledRow, slot: str) -> date:
+        row = compiled.row
+        for index, option in enumerate(row.context.event_date):
+            if not self.inputs.matches(option.when):
+                continue
+            if isinstance(option, PartsDateSource):
+                candidate = self._date_from_parts(option.parts, row.id, slot, index)
+            else:
+                raw = self.inputs.read(option.source)
+                candidate = None if _absent(raw) else _event_date(raw, slot)
+            if candidate is not None:
+                return self._finish_event_date(
+                    candidate, row.context.event_date_not_after, slot
+                )
+        raise _InputError(slot, IssueCode.missing_input)
+
+    def _finish_event_date(
+        self, candidate: date | EstimatedDate, cutoff: Input | None, slot: str
+    ) -> date:
+        bound = None
+        if cutoff is not None:
+            key = "event_date_not_after"
+            bound = _event_date(_required(self.inputs.read(cutoff), key), key)
+        if isinstance(candidate, EstimatedDate):
+            if bound is not None and candidate.estimated_date > bound:
+                known = candidate.known_parts
+                earliest = date(known["year"], known.get("month", 1), 1)
+                if bound < earliest:
+                    raise _InputError(slot)
+                candidate = replace(candidate, final_date=bound)
+            self.estimated_dates.append(candidate)
+            return candidate.final_date
+        if bound is not None and candidate > bound:
+            raise _InputError(slot)
+        return candidate
+
+    def _read_event_date_parts(
+        self, parts: EventDateParts, slot: str
+    ) -> tuple[dict[str, int], dict[str, str]]:
+        known: dict[str, int] = {}
+        unknown: dict[str, str] = {}
+        for name in ("year", "month", "day"):
+            raw = self.inputs.read(getattr(parts, name))
+            code = _code(raw)
+            if code is not None and code in getattr(parts.unknown_codes, name):
+                unknown[name] = code
+            elif (component := self._date_component(raw, slot)) is not None:
+                known[name] = component
+            if name == "year" and name not in known:
+                break
+        return known, unknown
+
+    def _date_from_parts(
+        self, parts: EventDateParts, row: str, slot: str, source_index: int
+    ) -> date | EstimatedDate | None:
+        known, unknown = self._read_event_date_parts(parts, slot)
+        year = known.get("year")
+        if year is None:
+            return None
+        month, day = known.get("month"), known.get("day")
+        # Validate all supplied components, even if the estimate will discard a day.
+        supplied = _calendar_date(year, month or 1, day or 1, slot)
+        dropped_day = None
+        if month is None:
+            if parts.estimate.month is None:
+                return None
+            dropped_day = known.pop("day", None)
+            imputed = {"month": 12, "day": 31}
+        elif day is None:
+            if parts.estimate.day is None:
+                return None
+            imputed = {"day": monthrange(year, month)[1]}
+        else:
+            return supplied
+        estimated_parts = known | imputed
+        estimated = date(year, estimated_parts["month"], estimated_parts["day"])
+        return EstimatedDate(
+            row=row,
+            slot=slot,
+            source_index=source_index,
+            known_parts=MappingProxyType(known),
+            unknown_codes=MappingProxyType(unknown),
+            imputed_parts=MappingProxyType(imputed),
+            dropped_day=dropped_day,
+            estimated_date=estimated,
+            final_date=estimated,
+        )
 
     def _value(self, compiled: CompiledRow, fields: dict[str, Any]) -> None:
         value, profile = compiled.row.value, compiled.profile
@@ -589,11 +682,7 @@ class _Projection:
             raise _InputError(slot, IssueCode.missing_input)
         if month is None and day is not None:
             raise _InputError(slot)
-        try:
-            # Validate the components. Emit only the precision actually supplied.
-            date(year, month if month is not None else 1, day if day is not None else 1)
-        except (ValueError, OverflowError):
-            raise _InputError(slot) from None
+        _calendar_date(year, month or 1, day or 1, slot)
         if month is None:
             return f"{year:04d}"
         if day is None:
@@ -729,4 +818,9 @@ def project(
         shape.source,
         MappingProxyType(projection.inputs.maps),
         tuple(projection.inputs.fixed_inputs.values()),
+        tuple(
+            estimate
+            for estimate in projection.estimated_dates
+            if estimate.row in projection.rows
+        ),
     )

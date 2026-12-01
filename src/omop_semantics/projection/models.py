@@ -160,13 +160,41 @@ class Derivation(_Model):
     required: bool = False
 
 
-class DateSource(_Model):
+class IsoDateSource(_Model):
     source: Input
     when: Predicate | None = None
 
 
+class DateUnknownCodes(_Model):
+    year: tuple[StrictStr, ...] = ()
+    month: tuple[StrictStr, ...] = ()
+    day: tuple[StrictStr, ...] = ()
+
+
+class DateEstimatePolicy(_Model):
+    month: Literal["december_31"] | None = None
+    day: Literal["last_day_of_month"] | None = None
+
+
+class EventDateParts(_Model):
+    year: Input
+    month: Input
+    day: Input
+    unknown_codes: DateUnknownCodes = DateUnknownCodes()
+    estimate: DateEstimatePolicy = DateEstimatePolicy()
+
+
+class PartsDateSource(_Model):
+    parts: EventDateParts
+    when: Predicate | None = None
+
+
+type DateSource = IsoDateSource | PartsDateSource
+
+
 class RowContext(_Model):
     event_date: tuple[DateSource, ...] = ()
+    event_date_not_after: Input | None = None
     visit: Input | None = None
     care_site: Input | None = None
 

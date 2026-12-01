@@ -200,53 +200,78 @@
       "title": "ContextInput",
       "type": "object"
     },
-    "DateSource": {
+    "DateEstimatePolicy": {
       "additionalProperties": false,
       "properties": {
-        "source": {
+        "month": {
           "anyOf": [
             {
-              "$ref": "#/$defs/RoleInput"
-            },
-            {
-              "$ref": "#/$defs/ContextInput"
-            }
-          ],
-          "title": "Source"
-        },
-        "when": {
-          "anyOf": [
-            {
-              "discriminator": {
-                "mapping": {
-                  "answered": "#/$defs/AnsweredPredicate",
-                  "in": "#/$defs/MembershipPredicate",
-                  "not_in": "#/$defs/MembershipPredicate",
-                  "unanswered": "#/$defs/AnsweredPredicate"
-                },
-                "propertyName": "test"
-              },
-              "oneOf": [
-                {
-                  "$ref": "#/$defs/MembershipPredicate"
-                },
-                {
-                  "$ref": "#/$defs/AnsweredPredicate"
-                }
-              ]
+              "const": "december_31",
+              "type": "string"
             },
             {
               "type": "null"
             }
           ],
           "default": null,
-          "title": "When"
+          "title": "Month"
+        },
+        "day": {
+          "anyOf": [
+            {
+              "const": "last_day_of_month",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Day"
         }
       },
-      "required": [
-        "source"
-      ],
-      "title": "DateSource",
+      "title": "DateEstimatePolicy",
+      "type": "object"
+    },
+    "DateSource": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/IsoDateSource"
+        },
+        {
+          "$ref": "#/$defs/PartsDateSource"
+        }
+      ]
+    },
+    "DateUnknownCodes": {
+      "additionalProperties": false,
+      "properties": {
+        "year": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Year",
+          "type": "array"
+        },
+        "month": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Month",
+          "type": "array"
+        },
+        "day": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Day",
+          "type": "array"
+        }
+      },
+      "title": "DateUnknownCodes",
       "type": "object"
     },
     "Derivation": {
@@ -350,6 +375,66 @@
       "title": "DomainConstraint",
       "type": "object"
     },
+    "EventDateParts": {
+      "additionalProperties": false,
+      "properties": {
+        "year": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RoleInput"
+            },
+            {
+              "$ref": "#/$defs/ContextInput"
+            }
+          ],
+          "title": "Year"
+        },
+        "month": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RoleInput"
+            },
+            {
+              "$ref": "#/$defs/ContextInput"
+            }
+          ],
+          "title": "Month"
+        },
+        "day": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RoleInput"
+            },
+            {
+              "$ref": "#/$defs/ContextInput"
+            }
+          ],
+          "title": "Day"
+        },
+        "unknown_codes": {
+          "$ref": "#/$defs/DateUnknownCodes",
+          "default": {
+            "year": [],
+            "month": [],
+            "day": []
+          }
+        },
+        "estimate": {
+          "$ref": "#/$defs/DateEstimatePolicy",
+          "default": {
+            "month": null,
+            "day": null
+          }
+        }
+      },
+      "required": [
+        "year",
+        "month",
+        "day"
+      ],
+      "title": "EventDateParts",
+      "type": "object"
+    },
     "ExternalMap": {
       "additionalProperties": false,
       "properties": {
@@ -400,6 +485,55 @@
         "code_map"
       ],
       "title": "InlineMap[NumberMapEntry]",
+      "type": "object"
+    },
+    "IsoDateSource": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RoleInput"
+            },
+            {
+              "$ref": "#/$defs/ContextInput"
+            }
+          ],
+          "title": "Source"
+        },
+        "when": {
+          "anyOf": [
+            {
+              "discriminator": {
+                "mapping": {
+                  "answered": "#/$defs/AnsweredPredicate",
+                  "in": "#/$defs/MembershipPredicate",
+                  "not_in": "#/$defs/MembershipPredicate",
+                  "unanswered": "#/$defs/AnsweredPredicate"
+                },
+                "propertyName": "test"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/MembershipPredicate"
+                },
+                {
+                  "$ref": "#/$defs/AnsweredPredicate"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "When"
+        }
+      },
+      "required": [
+        "source"
+      ],
+      "title": "IsoDateSource",
       "type": "object"
     },
     "Link": {
@@ -851,6 +985,47 @@
       "title": "PartialDate",
       "type": "object"
     },
+    "PartsDateSource": {
+      "additionalProperties": false,
+      "properties": {
+        "parts": {
+          "$ref": "#/$defs/EventDateParts"
+        },
+        "when": {
+          "anyOf": [
+            {
+              "discriminator": {
+                "mapping": {
+                  "answered": "#/$defs/AnsweredPredicate",
+                  "in": "#/$defs/MembershipPredicate",
+                  "not_in": "#/$defs/MembershipPredicate",
+                  "unanswered": "#/$defs/AnsweredPredicate"
+                },
+                "propertyName": "test"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/MembershipPredicate"
+                },
+                {
+                  "$ref": "#/$defs/AnsweredPredicate"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "When"
+        }
+      },
+      "required": [
+        "parts"
+      ],
+      "title": "PartsDateSource",
+      "type": "object"
+    },
     "Presence": {
       "additionalProperties": false,
       "properties": {
@@ -1095,6 +1270,21 @@
           },
           "title": "Event Date",
           "type": "array"
+        },
+        "event_date_not_after": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RoleInput"
+            },
+            {
+              "$ref": "#/$defs/ContextInput"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Event Date Not After"
         },
         "visit": {
           "anyOf": [

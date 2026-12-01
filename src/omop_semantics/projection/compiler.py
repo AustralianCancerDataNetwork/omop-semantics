@@ -27,6 +27,7 @@ from .models import (
     ConceptMapEntry,
     Constraint,
     ContextInput,
+    DateSource,
     ExternalMap,
     Input,
     Link,
@@ -37,6 +38,7 @@ from .models import (
     OmopShape,
     Ordinal,
     PartialDate,
+    PartsDateSource,
     Predicate,
     RegistryLabelMap,
     RoleInput,
@@ -416,9 +418,14 @@ class ShapeCompiler:
             "profile has no date slot",
         )
         for index, source in enumerate(row.context.event_date):
-            item = f"{key}.event_date[{index}]"
-            self._input(source.source, shape, f"{item}.source")
-            self._predicate(source.when, shape, f"{item}.when")
+            self._event_date_source(source, shape, f"{key}.event_date[{index}]")
+        cutoff = row.context.event_date_not_after
+        require(
+            cutoff is None or row.context.event_date,
+            f"{key}.event_date_not_after",
+            "date cutoff requires an event date source",
+        )
+        self._input(cutoff, shape, f"{key}.event_date_not_after")
         for field in ("visit", "care_site"):
             ref = getattr(row.context, field)
             require(
@@ -427,6 +434,16 @@ class ShapeCompiler:
                 "profile has no slot",
             )
             self._input(ref, shape, f"{key}.{field}")
+
+    def _event_date_source(
+        self, source: DateSource, shape: OmopShape, key: str
+    ) -> None:
+        self._predicate(source.when, shape, f"{key}.when")
+        if isinstance(source, PartsDateSource):
+            for part in ("year", "month", "day"):
+                self._input(getattr(source.parts, part), shape, f"{key}.parts.{part}")
+        else:
+            self._input(source.source, shape, f"{key}.source")
 
     def _value(
         self,

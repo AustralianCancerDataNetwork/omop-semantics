@@ -193,6 +193,34 @@ class FixedInputUse:
 
 
 @dataclass(frozen=True)
+class EstimatedDate:
+    """Date parts and the original and final estimates for an emitted row."""
+
+    row: str
+    slot: str
+    source_index: int
+    known_parts: Mapping[str, int]
+    unknown_codes: Mapping[str, str]
+    imputed_parts: Mapping[str, int]
+    dropped_day: int | None
+    estimated_date: date
+    final_date: date
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "row": self.row,
+            "slot": self.slot,
+            "source_index": self.source_index,
+            "known_parts": dict(self.known_parts),
+            "unknown_codes": dict(self.unknown_codes),
+            "imputed_parts": dict(self.imputed_parts),
+            "dropped_day": self.dropped_day,
+            "estimated_date": self.estimated_date.isoformat(),
+            "final_date": self.final_date.isoformat(),
+        }
+
+
+@dataclass(frozen=True)
 class ProjectionResult:
     shape: str
     shape_version: str
@@ -207,6 +235,7 @@ class ProjectionResult:
     shape_source: str
     maps: Mapping[str, str]
     fixed_inputs: tuple[FixedInputUse, ...]
+    estimated_dates: tuple[EstimatedDate, ...]
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -216,6 +245,7 @@ class ProjectionResult:
             "shape_source": self.shape_source,
             "maps": dict(self.maps),
             "fixed_inputs": [asdict(item) for item in self.fixed_inputs],
+            "estimated_dates": [item.to_dict() for item in self.estimated_dates],
             "status": self.status.value,
             "rows": [
                 {

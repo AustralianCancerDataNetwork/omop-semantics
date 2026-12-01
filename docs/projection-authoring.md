@@ -219,7 +219,31 @@ context:
   care_site: {context: site}
 ```
 
-Date sources are tried in order. A source is skipped when its value is blank or its condition does not hold. If no source gives a date, the row cannot be built. A date that is present but malformed makes the result `invalid`. Visit and care-site inputs are positive integer IDs, and each needs the matching column in the profile.
+Date sources are tried in order. Each entry takes either `source` for a complete ISO date or `parts` for separate year, month and day inputs. An optional `when` can gate either entry. A source is skipped when its condition does not hold, its ISO date is blank, or its parts cannot supply a complete date. If no source gives a date, the row cannot be built. Malformed inputs and impossible dates make the result `invalid`.
+
+This UDS4 milestone example binds the three roles to `deathyr`, `deathmo` and `deathdy`, and the report date to `visitdate_m1`.
+
+```yaml
+context:
+  event_date:
+    - parts:
+        year: {role: deathyr}
+        month: {role: deathmo}
+        day: {role: deathdy}
+        unknown_codes:
+          month: ["99"]
+          day: ["99"]
+        estimate:
+          month: december_31
+          day: last_day_of_month
+  event_date_not_after: {context: milestone_form_date}
+```
+
+List unknown codes under the component they belong to. Blank values and declared codes make that component missing. A missing year always advances to the next source. With a known year, `month: december_31` estimates an unknown month as December 31 and records any supplied day it drops. With a known month, `day: last_day_of_month` estimates an unknown day as the last day of that month. A missing part without an applicable estimate advances to the next source.
+
+The optional `event_date_not_after` is an inclusive bound on the selected date. An estimate above the bound is clamped only if the bound is on or after the earliest date allowed by the known parts. That is January 1 when the month is unknown, or the first day of the known month when only the day is unknown. An earlier bound makes the result `invalid`, as does an exact date above the bound. A configured bound must be supplied as a complete date. For each emitted row with an estimate, `ProjectionResult.estimated_dates` records the zero-based source index, known and imputed parts, matched unknown codes, any dropped day, and the original and final estimated dates. Both dates are serialized as ISO strings by `to_dict()`.
+
+Visit and care-site inputs are positive integer IDs, and each needs the matching column in the profile.
 
 ## Constraints
 
