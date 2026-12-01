@@ -27,6 +27,7 @@ from .compiler import (
     CompiledUnits,
 )
 from .models import (
+    Coded,
     ConstraintKind,
     ContextInput,
     EventDateParts,
@@ -34,6 +35,7 @@ from .models import (
     MembershipPredicate,
     Numeric,
     NumericWithUnit,
+    Ordinal,
     PartialDate,
     PartsDateSource,
     Predicate,
@@ -471,7 +473,9 @@ class _Projection:
             self._value(compiled, fields)
         self._derive(compiled, fields)
 
-        if not self._check_columns_and_normalize_units(compiled, fields):
+        if not self._check_columns_and_normalize_units(
+            compiled, fields
+        ) or not self._check_answer_list(compiled, fields):
             return
         if (
             "range_low" in fields
@@ -483,6 +487,47 @@ class _Projection:
         if compiled.ordinal and profile.value_slot is not None and policy is None:
             rank = compiled.ordinal.index(fields[profile.value_slot]) + 1
         self.rows[row.id] = ProjectedOutputRow(row.id, profile, fields, rank)
+
+    def _check_answer_list(
+        self, compiled: CompiledRow, fields: Mapping[str, Any]
+    ) -> bool:
+        value = compiled.row.value
+        slot = compiled.profile.value_slot
+        if (
+            slot is None
+            or not isinstance(value, (Coded, Ordinal))
+            or not value.check_answer_list
+        ):
+            return True
+
+        question = fields[compiled.profile.concept_slot]
+        answer = fields[slot]
+        allowed = (
+            self.oracle.closed_answer_concept_ids(question)
+            if self.oracle is not None
+            else CheckStatus.deferred
+        )
+        status = CheckStatus.deferred
+        if not isinstance(allowed, CheckStatus):
+            status = (
+                CheckStatus.passed
+                if allowed is None or answer in allowed
+                else CheckStatus.failed
+            )
+        self.checks.append(
+            ConstraintCheck(
+                compiled.row.id,
+                slot,
+                ConstraintKind.answer_list,
+                answer,
+                str(question),
+                status,
+                CheckOrigin.shape,
+            )
+        )
+        failed = status == CheckStatus.failed
+        self.failed |= failed
+        return not failed
 
     def _check_columns_and_normalize_units(
         self, compiled: CompiledRow, fields: dict[str, Any]

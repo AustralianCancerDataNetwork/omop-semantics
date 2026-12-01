@@ -129,6 +129,11 @@
           ],
           "default": null,
           "title": "Mapping"
+        },
+        "check_answer_list": {
+          "default": false,
+          "title": "Check Answer List",
+          "type": "boolean"
         }
       },
       "required": [
@@ -918,6 +923,11 @@
           "minItems": 1,
           "title": "Order",
           "type": "array"
+        },
+        "check_answer_list": {
+          "default": false,
+          "title": "Check Answer List",
+          "type": "boolean"
         }
       },
       "required": [

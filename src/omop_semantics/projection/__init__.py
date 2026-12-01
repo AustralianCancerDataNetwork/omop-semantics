@@ -33,6 +33,7 @@ from .result import (
     BoundRow,
     CheckOrigin,
     CheckStatus,
+    ClosedAnswerList,
     ConstraintCheck,
     EstimatedDate,
     EventLink,
@@ -55,6 +56,7 @@ __all__ = [
     "BoundRow",
     "CheckOrigin",
     "CheckStatus",
+    "ClosedAnswerList",
     "ConstraintCheck",
     "EstimatedDate",
     "EventLink",
@@ -168,6 +170,18 @@ class ShapeRuntime:
         registry: RuntimeValueSets,
     ) -> None:
         self._compiled = dict(compiled)
+        if oracle is not None and not callable(
+            getattr(oracle, "closed_answer_concept_ids", None)
+        ):
+            for name, shape in self._compiled.items():
+                if any(
+                    getattr(row.row.value, "check_answer_list", False)
+                    for row in shape.rows
+                ):
+                    raise TypeError(
+                        f"shape {name!r} enables check_answer_list, which requires "
+                        "a vocabulary oracle with closed_answer_concept_ids()"
+                    )
         self._oracle = CachedVocabulary(oracle) if oracle is not None else None
         self._static_issues: dict[str, tuple[BindingIssue, ...]] = {}
         self._registry = registry

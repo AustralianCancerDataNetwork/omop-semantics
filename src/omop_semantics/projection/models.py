@@ -67,6 +67,7 @@ class ConstraintKind(StrEnum):
     composite = "composite"
     standard_only = "standard_only"
     domain = "domain"
+    answer_list = "answer_list"
 
 
 class ConceptDomain(StrEnum):
@@ -240,6 +241,7 @@ class Coded(_Model):
     kind: Literal["coded"]
     source: Input
     mapping: CodedMap | None = None
+    check_answer_list: bool = False
 
 
 class Ordinal(_Model):
@@ -247,6 +249,7 @@ class Ordinal(_Model):
     source: Input
     mapping: CodedMap | None = None
     order: Annotated[tuple[Name, ...], Field(min_length=1)]
+    check_answer_list: bool = False
 
 
 class Numeric(_Model):

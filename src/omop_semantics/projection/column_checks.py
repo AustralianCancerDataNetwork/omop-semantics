@@ -8,15 +8,22 @@ from omop_semantics.cdm_domains import CDM_COLUMN_DOMAINS
 
 from .compiler import CompiledEventLink, CompiledMap, CompiledRow, CompiledShape
 from .models import ConstraintKind
-from .result import CheckOrigin, CheckStatus, ConstraintCheck, VocabularyOracle
+from .result import (
+    CheckOrigin,
+    CheckStatus,
+    ClosedAnswerList,
+    ConstraintCheck,
+    VocabularyOracle,
+)
 
 
 class CachedVocabulary:
-    """Share domain and standardness lookups over a shape runtime's lifetime."""
+    """Share concept facts and closed answer lists for a shape runtime."""
 
     def __init__(self, oracle: VocabularyOracle) -> None:
         self._oracle = oracle
         self._concepts: dict[int, tuple[str | None, bool]] = {}
+        self._answer_lists: dict[int, frozenset[int] | None] = {}
         self._lock = Lock()
 
     def _facts(self, concept_id: int) -> tuple[str | None, bool]:
@@ -42,6 +49,15 @@ class CachedVocabulary:
 
     def domain_concept_id(self, domain_id: str) -> int | None:
         return self._oracle.domain_concept_id(domain_id)
+
+    def closed_answer_concept_ids(self, question_concept_id: int) -> ClosedAnswerList:
+        with self._lock:
+            if question_concept_id in self._answer_lists:
+                return self._answer_lists[question_concept_id]
+            answers = self._oracle.closed_answer_concept_ids(question_concept_id)
+            if not isinstance(answers, CheckStatus):
+                self._answer_lists[question_concept_id] = answers
+            return answers
 
 
 def check_column_concept(

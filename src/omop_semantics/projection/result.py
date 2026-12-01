@@ -14,14 +14,6 @@ from omop_semantics.unknowns import UnknownReason
 from .models import ConstraintKind, SpecialMode
 
 
-class VocabularyOracle(Protocol):
-    def is_descendant(self, concept_id: int, ancestor_id: int) -> bool: ...
-    def is_standard(self, concept_id: int) -> bool: ...
-    def domain_of(self, concept_id: int) -> str | None: ...
-    def reverse_relationship_concept_id(self, concept_id: int) -> int | None: ...
-    def domain_concept_id(self, domain_id: str) -> int | None: ...
-
-
 class ProjectionStatus(StrEnum):
     ok = "ok"
     partial = "partial"
@@ -33,6 +25,21 @@ class CheckStatus(StrEnum):
     passed = "passed"
     deferred = "deferred"
     failed = "failed"
+
+
+type ClosedAnswerList = frozenset[int] | Literal[CheckStatus.deferred] | None
+
+
+class VocabularyOracle(Protocol):
+    def is_descendant(self, concept_id: int, ancestor_id: int) -> bool: ...
+    def is_standard(self, concept_id: int) -> bool: ...
+    def domain_of(self, concept_id: int) -> str | None: ...
+    def reverse_relationship_concept_id(self, concept_id: int) -> int | None: ...
+    def domain_concept_id(self, domain_id: str) -> int | None: ...
+
+    def closed_answer_concept_ids(self, question_concept_id: int) -> ClosedAnswerList:
+        """Return closed Has Answer targets, None for no closed list, or deferred."""
+        ...
 
 
 class CheckOrigin(StrEnum):

@@ -247,7 +247,7 @@ Visit and care-site inputs are positive integer IDs, and each needs the matching
 
 ## Constraints
 
-Shape constraints check the row's main concept and are recorded with `origin: shape`.
+The `constraints` list checks the row's main concept. These checks are recorded with `origin: shape`.
 
 | Kind | Reference | Passes when the concept is |
 | --- | --- | --- |
@@ -267,9 +267,30 @@ class VocabularyOracle(Protocol):
     def domain_of(self, concept_id: int) -> str | None: ...
     def reverse_relationship_concept_id(self, concept_id: int) -> int | None: ...
     def domain_concept_id(self, domain_id: str) -> int | None: ...
+    def closed_answer_concept_ids(self, question_concept_id: int) -> ClosedAnswerList: ...
 ```
 
 Without an oracle, checks that the registry alone can answer still run. For example, a concept that is itself an anchor passes `descendants`. Other checks are reported as `deferred` and do not count as passed. A failed check makes the result `invalid`.
+
+### Closed answer lists
+
+Use `check_answer_list: true` on a `coded` or `ordinal` value when the row's main concept represents a question. Projection checks the final answer concept in `value_as_concept_id` after any source code mapping.
+
+```yaml
+value:
+  kind: coded
+  source: {role: answer}
+  mapping:
+    code_map:
+      - {code: "Y", concept: observations.yes_no_answers.yes}
+  check_answer_list: true
+```
+
+The oracle supplies the closed list of `Has Answer` targets as a `frozenset[int]`, returns `None` for a question with no closed list, or returns `CheckStatus.deferred` if it cannot resolve the list. The runtime caches resolved lookups for each question. A known closed list rejects any answer it excludes and withholds the row with status `invalid`. A question without a closed list passes. An unresolved lookup or a missing oracle records a deferred check and allows the row to be emitted.
+
+If a compiled shape enables the check and you supply an oracle, runtime construction requires the oracle to implement `closed_answer_concept_ids()`.
+
+The result records this as an `answer_list` check with `origin: shape`. Its `concept_id` is the answer ID and its `reference` contains the question ID as text.
 
 ### CDM column domains
 
