@@ -1,4 +1,4 @@
-"""In-code generation of the committed pydantic models from the LinkML schema.
+"""Generate the committed LinkML models and the shape authoring schema.
 
 Replaces the removed ``runtime/utils.py::generate_pydantic_from_linkml`` (which shelled out to
 ``uv run gen-pydantic``). Uses the LinkML :class:`PydanticGenerator` API directly, so the generation
@@ -7,13 +7,15 @@ linkml version - no remembered CLI flags.
 
 CLI (wired via ``omop-semantics`` console script)::
 
-    omop-semantics gen-models           # (re)write the committed modules
-    omop-semantics gen-models --check   # exit non-zero if committed models are stale
-    omop-semantics gen-models --out DIR # write elsewhere (e.g. a temp dir)
+    omop-semantics gen-models           # rewrite the committed artifacts
+    omop-semantics gen-models --check   # exit non-zero if an artifact is stale
+    omop-semantics gen-models --out DIR # write every artifact to DIR
 """
+
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 from contextlib import contextmanager
@@ -28,6 +30,7 @@ from omop_semantics.utils.paths import BASE_DIR
 # paths, so the ``source_file`` stamp baked into each module is portable (not machine-specific).
 REPO_ROOT = BASE_DIR.parent.parent
 GENERATED_DIR = BASE_DIR / "schema" / "generated_models"
+AUTHORING_SCHEMA_FILENAME = "omop_shape.schema.json"
 
 # Empty-list-for-multivalued behaviour.
 #   False -> linkml >=1.11 default: optional multivalued slots default to ``None``.
@@ -89,25 +92,65 @@ def check_models() -> list[str]:
     ]
 
 
+def _sync_authoring_schema(out_dir: Path | None, *, check: bool) -> bool:
+    if out_dir is None:
+        docs_dir = REPO_ROOT / "docs"
+        if not docs_dir.is_dir():
+            print(
+                "Skipping the shape authoring schema because the docs directory is unavailable.",
+                file=sys.stderr,
+            )
+            return True
+        out_dir = docs_dir / "schemas"
+
+    from omop_semantics.projection.models import OmopShape
+
+    path = out_dir / AUTHORING_SCHEMA_FILENAME
+    contents = json.dumps(OmopShape.model_json_schema(), indent=2) + "\n"
+    if check:
+        return path.is_file() and path.read_text(encoding="utf-8") == contents
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(contents, encoding="utf-8")
+    print(f"wrote {path}")
+    return True
+
+
 def cli(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="omop-semantics gen-models",
-        description="Generate the committed pydantic models from the LinkML schema.",
+        description="Generate the committed LinkML models and shape authoring schema.",
     )
-    parser.add_argument("--out", type=Path, default=None,
-                        help="Output directory (default: the committed generated_models dir).")
-    parser.add_argument("--check", action="store_true",
-                        help="Do not write; exit 1 if committed models differ from a fresh generation.")
+    parser.add_argument(
+        "--out", type=Path, help="Write all generated artifacts to this directory."
+    )
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Do not write. Exit 1 if a committed artifact differs from a fresh generation.",
+    )
     args = parser.parse_args(argv)
 
+    if not (REPO_ROOT / "src" / "omop_semantics").is_dir():
+        print(
+            "Skipping model generation and the shape authoring schema because the source checkout is unavailable.",
+            file=sys.stderr,
+        )
+        return 0
+
     if args.check:
-        drift = check_models()
-        for module in drift:
-            print(f"DRIFT: {module}.py is out of sync - run `omop-semantics gen-models`", file=sys.stderr)
+        drift = [f"{module}.py" for module in check_models()]
+        if not _sync_authoring_schema(None, check=True):
+            drift.append(AUTHORING_SCHEMA_FILENAME)
+        for filename in drift:
+            print(
+                f"DRIFT: {filename} is out of sync - run `omop-semantics gen-models`",
+                file=sys.stderr,
+            )
         return 1 if drift else 0
 
     for path in generate_models(args.out):
         print(f"wrote {path}")
+    _sync_authoring_schema(args.out, check=False)
     return 0
 
 

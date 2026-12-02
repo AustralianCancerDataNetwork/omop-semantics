@@ -50,9 +50,9 @@ flowchart TD
 - **`OmopEnum`** — a fixed, explicitly listed set of concepts that does not change with vocabulary updates
 - **`OmopValueSet`** — a composite of the above, used when a template slot accepts concepts from multiple groups or enums
 
-## Three runtime surfaces
+## Runtime surfaces
 
-At runtime, the library exposes three independent surfaces:
+At runtime, the library exposes four independent surfaces:
 
 **Value-set runtime** — stable named concept ids for use in application code:
 ```python
@@ -75,6 +75,14 @@ UNKNOWN["generic"].reason         # → "missing"
 UNKNOWN["cob"].concept_id         # → 40482029
 ```
 
+**Semantic projection** — turn one mapped source record into OMOP rows with shared, reviewable rules:
+```python
+from omop_semantics.projection import ShapeBinding, ShapeRuntime
+runtime = ShapeRuntime.from_yaml_paths()
+binding = ShapeBinding(shape="numeric_measurement", roles={"concept": "test", "value": "result"})
+runtime.project(binding, {"test": 3024653, "result": 2.25}).status  # → "ok"
+```
+
 ## Portability
 
 omop-semantics requires no live vocabulary database and performs no descendant expansion at load time. Runtime artefacts are anchor-based and structural. Descendant expansion belongs in a downstream database-aware layer.
@@ -82,6 +90,7 @@ omop-semantics requires no live vocabulary database and performs no descendant e
 ## Start here
 
 - [Usage](usage.md) — loading paths and code patterns
+- [Semantic Projection](projection.md) — why projection exists, worked examples, and how to write shapes
 - [Data Model](data-model.md) — profiles, templates, and semantic objects
 - [Schema & Instances](schema-and-instances.md) — authoring assets and file organisation
 - [Fallback Concepts](unknowns.md) — the shipped unknown and default concepts
