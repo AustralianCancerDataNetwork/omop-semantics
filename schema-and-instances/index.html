@@ -16,7 +16,7 @@
         <link rel="prev" href="../data-model/">
       
       
-        <link rel="next" href="../unknowns/">
+        <link rel="next" href="../importing-schemas/">
       
       
         
@@ -269,6 +269,151 @@
   
 
       </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semantic Projection
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Semantic Projection
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../projection/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../projection-examples/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Worked Examples
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../projection-authoring/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authoring Shapes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -540,6 +685,33 @@
   
 </nav>
       
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../importing-schemas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Importing Schemas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -827,9 +999,7 @@
 <p>The package ships two asset directories:</p>
 <div class="highlight"><pre><span></span><code>src/omop_semantics/schema/
 ├── configuration/          # LinkML schema definitions
-│   ├── core/               # Base primitives, profiles, templates, named-set schema
-│   ├── registry/           # Registry and fragment structures
-│   └── profiles/           # Domain profile modules (staging, modifiers, episodes)
+│   └── core/               # Base, profile, template, registry, named-set, unknown and link schemas
 └── instances/              # YAML instance files (the authoring surface)
     ├── enumerators.yaml
     ├── valuesets.yaml
@@ -837,7 +1007,9 @@
     ├── profile_groups.yaml
     ├── demographic.yaml
     ├── genomic.yaml
-    └── provider_specialty.yaml
+    ├── provider_specialty.yaml
+    ├── omop_staging.yaml
+    └── omop_episodes.yaml
 </code></pre></div>
 <p>The <code>instances/</code> directory is where the semantic conventions live. The <code>configuration/</code> directory contains the LinkML schemas that validate them.</p>
 <h2 id="instance-files">Instance files<a class="headerlink" href="#instance-files" title="Permanent link">&para;</a></h2>

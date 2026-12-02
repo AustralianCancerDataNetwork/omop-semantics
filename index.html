@@ -323,10 +323,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#three-runtime-surfaces" class="md-nav__link">
+  <a href="#runtime-surfaces" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Three runtime surfaces
+        Runtime surfaces
       
     </span>
   </a>
@@ -386,6 +386,151 @@
   
 
       </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semantic Projection
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Semantic Projection
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="projection/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="projection-examples/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Worked Examples
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="projection-authoring/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authoring Shapes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -486,6 +631,33 @@
     
   
     Schema & Instances
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="importing-schemas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Importing Schemas
   
 
     
@@ -672,10 +844,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#three-runtime-surfaces" class="md-nav__link">
+  <a href="#runtime-surfaces" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Three runtime surfaces
+        Runtime surfaces
       
     </span>
   </a>
@@ -798,8 +970,8 @@
 <li><strong><code>OmopEnum</code></strong> — a fixed, explicitly listed set of concepts that does not change with vocabulary updates</li>
 <li><strong><code>OmopValueSet</code></strong> — a composite of the above, used when a template slot accepts concepts from multiple groups or enums</li>
 </ul>
-<h2 id="three-runtime-surfaces">Three runtime surfaces<a class="headerlink" href="#three-runtime-surfaces" title="Permanent link">&para;</a></h2>
-<p>At runtime, the library exposes three independent surfaces:</p>
+<h2 id="runtime-surfaces">Runtime surfaces<a class="headerlink" href="#runtime-surfaces" title="Permanent link">&para;</a></h2>
+<p>At runtime, the library exposes four independent surfaces:</p>
 <p><strong>Value-set runtime</strong> — stable named concept ids for use in application code:
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">omop_semantics.runtime.default_valuesets</span><span class="w"> </span><span class="kn">import</span> <span class="n">runtime</span>
 <span class="n">runtime</span><span class="o">.</span><span class="n">types</span><span class="o">.</span><span class="n">disease_episode_types</span><span class="o">.</span><span class="n">episode_of_care</span>  <span class="c1"># → 32533</span>
@@ -815,11 +987,18 @@
 <span class="n">UNKNOWN</span><span class="p">[</span><span class="s2">&quot;generic&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">reason</span>         <span class="c1"># → &quot;missing&quot;</span>
 <span class="n">UNKNOWN</span><span class="p">[</span><span class="s2">&quot;cob&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">concept_id</span>         <span class="c1"># → 40482029</span>
 </code></pre></div></p>
+<p><strong>Semantic projection</strong> — turn one mapped source record into OMOP rows with shared, reviewable rules:
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">omop_semantics.projection</span><span class="w"> </span><span class="kn">import</span> <span class="n">ShapeBinding</span><span class="p">,</span> <span class="n">ShapeRuntime</span>
+<span class="n">runtime</span> <span class="o">=</span> <span class="n">ShapeRuntime</span><span class="o">.</span><span class="n">from_yaml_paths</span><span class="p">()</span>
+<span class="n">binding</span> <span class="o">=</span> <span class="n">ShapeBinding</span><span class="p">(</span><span class="n">shape</span><span class="o">=</span><span class="s2">&quot;numeric_measurement&quot;</span><span class="p">,</span> <span class="n">roles</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;concept&quot;</span><span class="p">:</span> <span class="s2">&quot;test&quot;</span><span class="p">,</span> <span class="s2">&quot;value&quot;</span><span class="p">:</span> <span class="s2">&quot;result&quot;</span><span class="p">})</span>
+<span class="n">runtime</span><span class="o">.</span><span class="n">project</span><span class="p">(</span><span class="n">binding</span><span class="p">,</span> <span class="p">{</span><span class="s2">&quot;test&quot;</span><span class="p">:</span> <span class="mi">3024653</span><span class="p">,</span> <span class="s2">&quot;result&quot;</span><span class="p">:</span> <span class="mf">2.25</span><span class="p">})</span><span class="o">.</span><span class="n">status</span>  <span class="c1"># → &quot;ok&quot;</span>
+</code></pre></div></p>
 <h2 id="portability">Portability<a class="headerlink" href="#portability" title="Permanent link">&para;</a></h2>
 <p>omop-semantics requires no live vocabulary database and performs no descendant expansion at load time. Runtime artefacts are anchor-based and structural. Descendant expansion belongs in a downstream database-aware layer.</p>
 <h2 id="start-here">Start here<a class="headerlink" href="#start-here" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="usage/">Usage</a> — loading paths and code patterns</li>
+<li><a href="projection/">Semantic Projection</a> — why projection exists, worked examples, and how to write shapes</li>
 <li><a href="data-model/">Data Model</a> — profiles, templates, and semantic objects</li>
 <li><a href="schema-and-instances/">Schema &amp; Instances</a> — authoring assets and file organisation</li>
 <li><a href="unknowns/">Fallback Concepts</a> — the shipped unknown and default concepts</li>

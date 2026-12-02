@@ -1,0 +1,1288 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Schema-backed registry for defining and managing semantic OMOP conventions">
+      
+      
+      
+        <link rel="canonical" href="https://AustralianCancerDataNetwork.github.io/omop-semantics/projection-examples/">
+      
+      
+        <link rel="prev" href="../projection/">
+      
+      
+        <link rel="next" href="../projection-authoring/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Worked Examples - OMOP Semantics</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/_mkdocstrings.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#worked-examples" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="OMOP Semantics" class="md-header__button md-logo" aria-label="OMOP Semantics" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            OMOP Semantics
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Worked Examples
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/AustralianCancerDataNetwork/omop-semantics" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    omop-semantics
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="OMOP Semantics" class="md-nav__button md-logo" aria-label="OMOP Semantics" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    OMOP Semantics
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/AustralianCancerDataNetwork/omop-semantics" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    omop-semantics
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../usage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Usage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semantic Projection
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Semantic Projection
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../projection/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Worked Examples
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Worked Examples
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#worked-example-1-a-stroke-screening-question" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Worked example 1: a stroke screening question
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#worked-example-2-body-weight-in-kilograms-or-pounds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Worked example 2: body weight in kilograms or pounds
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#worked-example-3-the-cancer-diagnosis-shape" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Worked example 3: the cancer diagnosis shape
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#worked-example-4-the-diagnosis-shape-with-a-registry-extract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Worked example 4: the diagnosis shape with a registry extract
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#worked-example-5-checking-a-binding" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Worked example 5: checking a binding
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../projection-authoring/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authoring Shapes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../usage/tui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    TUI Explorer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../visualization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Visualization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../data-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../schema-and-instances/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Schema & Instances
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../importing-schemas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Importing Schemas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../unknowns/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fallback Concepts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../internals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Internals
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../registry/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Registry
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../valuesets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Value Sets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#worked-example-1-a-stroke-screening-question" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Worked example 1: a stroke screening question
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#worked-example-2-body-weight-in-kilograms-or-pounds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Worked example 2: body weight in kilograms or pounds
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#worked-example-3-the-cancer-diagnosis-shape" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Worked example 3: the cancer diagnosis shape
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#worked-example-4-the-diagnosis-shape-with-a-registry-extract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Worked example 4: the diagnosis shape with a registry extract
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#worked-example-5-checking-a-binding" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Worked example 5: checking a binding
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href=".." class="md-path__link">
+        
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      <li class="md-path__item">
+        <a href="../projection/" class="md-path__link">
+          
+  <span class="md-ellipsis">
+    Semantic Projection
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="worked-examples">Worked examples<a class="headerlink" href="#worked-examples" title="Permanent link">&para;</a></h1>
+<p>Run these examples from the repository root. Load the packaged shapes and the two site shapes in <a href="../examples/projection_shapes.yaml"><code>examples/projection_shapes.yaml</code></a>. The runtime also takes the site's diagnosis status codes, which a pipeline can read from its source-to-concept map.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">omop_semantics.projection</span><span class="w"> </span><span class="kn">import</span> <span class="n">ShapeBinding</span><span class="p">,</span> <span class="n">ShapeRuntime</span>
+
+<span class="n">runtime</span> <span class="o">=</span> <span class="n">ShapeRuntime</span><span class="o">.</span><span class="n">from_yaml_paths</span><span class="p">(</span>
+    <span class="p">[</span><span class="s2">&quot;docs/examples/projection_shapes.yaml&quot;</span><span class="p">],</span>
+    <span class="n">external_maps</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;diagnosis-status&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;principal&quot;</span><span class="p">:</span> <span class="mi">32902</span><span class="p">,</span> <span class="s2">&quot;secondary&quot;</span><span class="p">:</span> <span class="mi">32908</span><span class="p">}},</span>
+<span class="p">)</span>
+</code></pre></div>
+<h2 id="worked-example-1-a-stroke-screening-question">Worked example 1: a stroke screening question<a class="headerlink" href="#worked-example-1-a-stroke-screening-question" title="Permanent link">&para;</a></h2>
+<p>A form asks whether the participant has had a stroke. Use <code>criteria_gate_condition</code> to produce a condition on a yes answer. This form stores yes as <code>"1"</code> and no as <code>"0"</code>, so put those codes in the binding.</p>
+<div class="highlight"><pre><span></span><code><span class="n">gate</span> <span class="o">=</span> <span class="n">ShapeBinding</span><span class="p">(</span>
+    <span class="n">shape</span><span class="o">=</span><span class="s2">&quot;criteria_gate_condition&quot;</span><span class="p">,</span>
+    <span class="n">roles</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;concept&quot;</span><span class="p">:</span> <span class="s2">&quot;stroke_concept&quot;</span><span class="p">,</span> <span class="s2">&quot;answer&quot;</span><span class="p">:</span> <span class="s2">&quot;stroke&quot;</span><span class="p">},</span>
+    <span class="n">codes</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;yes&quot;</span><span class="p">:</span> <span class="p">(</span><span class="s2">&quot;1&quot;</span><span class="p">,),</span> <span class="s2">&quot;no&quot;</span><span class="p">:</span> <span class="p">(</span><span class="s2">&quot;0&quot;</span><span class="p">,)},</span>
+<span class="p">)</span>
+<span class="n">runtime</span><span class="o">.</span><span class="n">project</span><span class="p">(</span><span class="n">gate</span><span class="p">,</span> <span class="p">{</span><span class="s2">&quot;stroke_concept&quot;</span><span class="p">:</span> <span class="mi">381316</span><span class="p">,</span> <span class="s2">&quot;stroke&quot;</span><span class="p">:</span> <span class="s2">&quot;1&quot;</span><span class="p">})</span>
+</code></pre></div>
+<p>Concept 381316 is Cerebrovascular accident.</p>
+<table>
+<thead>
+<tr>
+<th><code>stroke</code></th>
+<th>Status</th>
+<th>Rows</th>
+<th>Decision or issue</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>"1"</code></td>
+<td><code>ok</code></td>
+<td><code>condition_occurrence</code> with <code>condition_concept_id</code> 381316</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>"0"</code></td>
+<td><code>suppressed</code></td>
+<td>none</td>
+<td><code>drop</code> with source code <code>"0"</code></td>
+</tr>
+<tr>
+<td>blank</td>
+<td><code>suppressed</code></td>
+<td>none</td>
+<td><code>drop</code> with reason <code>missing</code></td>
+</tr>
+<tr>
+<td><code>"9"</code></td>
+<td><code>invalid</code></td>
+<td>none</td>
+<td><code>fail</code> with reason <code>mapping_failed</code> and a <code>special_value_failed</code> issue</td>
+</tr>
+</tbody>
+</table>
+<p>The condition row comes back with a <code>deferred</code> domain check. Supply a vocabulary oracle to verify that the concept belongs to the Condition domain. See <a href="../projection-authoring/#constraints">constraints</a>.</p>
+<p>The packaged shape leaves the event date unset. To supply one, copy the shape into a site file under the same name and give the condition row an <a href="../projection-authoring/#dates-visits-and-care-sites">event date source</a>.</p>
+<h2 id="worked-example-2-body-weight-in-kilograms-or-pounds">Worked example 2: body weight in kilograms or pounds<a class="headerlink" href="#worked-example-2-body-weight-in-kilograms-or-pounds" title="Permanent link">&para;</a></h2>
+<p>A clinic records weights in kilograms or pounds. The <code>body_weight</code> shape accepts units from the body-size set and converts pounds to kilograms for storage.</p>
+<div class="highlight"><pre><span></span><code><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">body_weight</span>
+<span class="w">  </span><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;1&quot;</span>
+<span class="w">  </span><span class="nt">roles</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">concept</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">value</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">context</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">unit</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">visit_date</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">visit</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">rows</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">weight</span>
+<span class="w">      </span><span class="nt">profile</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">measurement_numeric_with_unit</span>
+<span class="w">      </span><span class="nt">concept</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">role</span><span class="p">:</span><span class="w"> </span><span class="nv">concept</span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="nt">constraints</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="nv">domain</span><span class="p p-Indicator">,</span><span class="nt"> reference</span><span class="p">:</span><span class="w"> </span><span class="nv">Measurement</span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="nt">value</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">numeric_with_unit</span>
+<span class="w">        </span><span class="nt">source</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">role</span><span class="p">:</span><span class="w"> </span><span class="nv">value</span><span class="p p-Indicator">}</span>
+<span class="w">        </span><span class="nt">unit</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">source</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">context</span><span class="p">:</span><span class="w"> </span><span class="nv">unit</span><span class="p p-Indicator">}</span>
+<span class="w">          </span><span class="nt">allowed</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">measurements_numeric.body_size_units</span>
+<span class="w">          </span><span class="nt">canonical</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">measurements_numeric.body_size_units.kg</span>
+<span class="w">          </span><span class="nt">conversions</span><span class="p">:</span>
+<span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">unit</span><span class="p">:</span><span class="w"> </span><span class="nv">measurements_numeric.body_size_units.lb</span><span class="p p-Indicator">,</span><span class="nt"> factor</span><span class="p">:</span><span class="w"> </span><span class="nv">0.45359237</span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="nt">context</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">event_date</span><span class="p">:</span>
+<span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">source</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">context</span><span class="p">:</span><span class="w"> </span><span class="nv">visit_date</span><span class="p p-Indicator">}</span>
+<span class="w">        </span><span class="nt">visit</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">context</span><span class="p">:</span><span class="w"> </span><span class="nv">visit</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<p>Bind the weight, unit and visit fields to the clinic's columns.</p>
+<div class="highlight"><pre><span></span><code><span class="n">weight</span> <span class="o">=</span> <span class="n">ShapeBinding</span><span class="p">(</span>
+    <span class="n">shape</span><span class="o">=</span><span class="s2">&quot;body_weight&quot;</span><span class="p">,</span>
+    <span class="n">roles</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;concept&quot;</span><span class="p">:</span> <span class="s2">&quot;weight_concept&quot;</span><span class="p">,</span> <span class="s2">&quot;value&quot;</span><span class="p">:</span> <span class="s2">&quot;weight&quot;</span><span class="p">},</span>
+    <span class="n">context</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;unit&quot;</span><span class="p">:</span> <span class="s2">&quot;weight_unit&quot;</span><span class="p">,</span> <span class="s2">&quot;visit_date&quot;</span><span class="p">:</span> <span class="s2">&quot;visit_date&quot;</span><span class="p">,</span> <span class="s2">&quot;visit&quot;</span><span class="p">:</span> <span class="s2">&quot;visit_id&quot;</span><span class="p">},</span>
+<span class="p">)</span>
+<span class="n">runtime</span><span class="o">.</span><span class="n">project</span><span class="p">(</span><span class="n">weight</span><span class="p">,</span> <span class="p">{</span>
+    <span class="s2">&quot;weight_concept&quot;</span><span class="p">:</span> <span class="mi">3025315</span><span class="p">,</span>   <span class="c1"># Body weight (LOINC 29463-7)</span>
+    <span class="s2">&quot;weight&quot;</span><span class="p">:</span> <span class="mi">160</span><span class="p">,</span>
+    <span class="s2">&quot;weight_unit&quot;</span><span class="p">:</span> <span class="mi">8739</span><span class="p">,</span>         <span class="c1"># pound</span>
+    <span class="s2">&quot;visit_date&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-03-04&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;visit_id&quot;</span><span class="p">:</span> <span class="mi">1207</span><span class="p">,</span>
+<span class="p">})</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th><code>weight</code></th>
+<th><code>weight_unit</code></th>
+<th>Status</th>
+<th><code>value_as_number</code></th>
+<th><code>unit_concept_id</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>72.5</td>
+<td>9529 (kg)</td>
+<td><code>ok</code></td>
+<td>72.5</td>
+<td>9529</td>
+</tr>
+<tr>
+<td>160</td>
+<td>8739 (lb)</td>
+<td><code>ok</code></td>
+<td>72.57477920000001</td>
+<td>9529</td>
+</tr>
+<tr>
+<td>172</td>
+<td>8582 (cm)</td>
+<td><code>invalid</code></td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>Both projected measurements use <code>measurement_date</code> 2026-03-04 and <code>visit_occurrence_id</code> 1207.</p>
+<p>Centimetres pass the <code>allowed</code> check because they are in the body-size set. The shape gives no conversion from centimetres to kilograms, so <code>172 cm</code> produces an <code>invalid_input</code> issue on <code>unit_concept_id</code>. Apply any rounding required by the warehouse in the loader.</p>
+<h2 id="worked-example-3-the-cancer-diagnosis-shape">Worked example 3: the cancer diagnosis shape<a class="headerlink" href="#worked-example-3-the-cancer-diagnosis-shape" title="Permanent link">&para;</a></h2>
+<p>The shape for the <a href="../projection/">diagnosis form</a> defines two rows. The <code>condition_with_status</code> profile has a slot for diagnosis status, and the <code>measurement_numeric_with_unit</code> profile holds the tumour size and its unit.</p>
+<div class="highlight"><pre><span></span><code><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cancer_diagnosis_with_tumour_size</span>
+<span class="w">  </span><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;1&quot;</span>
+<span class="w">  </span><span class="nt">roles</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">diagnosis</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">size_test</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">size</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">context</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">diagnosis_date</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">visit_date</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">visit</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">status</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">size_unit</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">optional_context</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">diagnosis_date</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">status</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">rows</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">diagnosis</span>
+<span class="w">      </span><span class="nt">profile</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">condition_with_status</span>
+<span class="w">      </span><span class="nt">concept</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">role</span><span class="p">:</span><span class="w"> </span><span class="nv">diagnosis</span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="nt">constraints</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="nv">domain</span><span class="p p-Indicator">,</span><span class="nt"> reference</span><span class="p">:</span><span class="w"> </span><span class="nv">Condition</span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="nv">presence</span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="nt">context</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">event_date</span><span class="p">:</span>
+<span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">source</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">context</span><span class="p">:</span><span class="w"> </span><span class="nv">diagnosis_date</span><span class="p p-Indicator">}</span>
+<span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">source</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">context</span><span class="p">:</span><span class="w"> </span><span class="nv">visit_date</span><span class="p p-Indicator">}</span>
+<span class="w">        </span><span class="nt">visit</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">context</span><span class="p">:</span><span class="w"> </span><span class="nv">visit</span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="nt">derivations</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">target_slot</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">condition_status_concept_id</span>
+<span class="w">          </span><span class="nt">source</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">context</span><span class="p">:</span><span class="w"> </span><span class="nv">status</span><span class="p p-Indicator">}</span>
+<span class="w">          </span><span class="nt">when</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">source</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">context</span><span class="p">:</span><span class="w"> </span><span class="nv">status</span><span class="p p-Indicator">},</span><span class="nt"> test</span><span class="p">:</span><span class="w"> </span><span class="nv">answered</span><span class="p p-Indicator">}</span>
+<span class="w">          </span><span class="nt">mapping</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">external_map</span><span class="p">:</span><span class="w"> </span><span class="nv">diagnosis-status</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tumour_size</span>
+<span class="w">      </span><span class="nt">profile</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">measurement_numeric_with_unit</span>
+<span class="w">      </span><span class="nt">concept</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">role</span><span class="p">:</span><span class="w"> </span><span class="nv">size_test</span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="nt">required</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<span class="w">      </span><span class="nt">value</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">numeric_with_unit</span>
+<span class="w">        </span><span class="nt">source</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">role</span><span class="p">:</span><span class="w"> </span><span class="nv">size</span><span class="p p-Indicator">}</span>
+<span class="w">        </span><span class="nt">unit</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">source</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">context</span><span class="p">:</span><span class="w"> </span><span class="nv">size_unit</span><span class="p p-Indicator">}}</span>
+<span class="w">      </span><span class="nt">context</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">event_date</span><span class="p">:</span>
+<span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">source</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">context</span><span class="p">:</span><span class="w"> </span><span class="nv">diagnosis_date</span><span class="p p-Indicator">}</span>
+<span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">source</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">context</span><span class="p">:</span><span class="w"> </span><span class="nv">visit_date</span><span class="p p-Indicator">}</span>
+<span class="w">        </span><span class="nt">visit</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">context</span><span class="p">:</span><span class="w"> </span><span class="nv">visit</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">links</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">source_row</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tumour_size</span>
+<span class="w">      </span><span class="nt">target_row</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">diagnosis</span>
+<span class="w">      </span><span class="nt">mechanism</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">measurement</span>
+</code></pre></div>
+<p>Both rows take the first available date, starting with the diagnosis date. The status derivation looks up a supplied code in the site's <code>diagnosis-status</code> map.</p>
+<p>A source that never records a diagnosis date or status can leave those keys out of its binding because they are in <code>optional_context</code>. Setting <code>required: false</code> on <code>tumour_size</code> lets the diagnosis stand when the size is blank.</p>
+<div class="highlight"><pre><span></span><code><span class="n">diagnosis</span> <span class="o">=</span> <span class="n">ShapeBinding</span><span class="p">(</span>
+    <span class="n">shape</span><span class="o">=</span><span class="s2">&quot;cancer_diagnosis_with_tumour_size&quot;</span><span class="p">,</span>
+    <span class="n">roles</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;diagnosis&quot;</span><span class="p">:</span> <span class="s2">&quot;dx_concept&quot;</span><span class="p">,</span> <span class="s2">&quot;size_test&quot;</span><span class="p">:</span> <span class="s2">&quot;size_concept&quot;</span><span class="p">,</span> <span class="s2">&quot;size&quot;</span><span class="p">:</span> <span class="s2">&quot;tumour_size&quot;</span><span class="p">},</span>
+    <span class="n">context</span><span class="o">=</span><span class="p">{</span>
+        <span class="s2">&quot;diagnosis_date&quot;</span><span class="p">:</span> <span class="s2">&quot;dx_date&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;visit_date&quot;</span><span class="p">:</span> <span class="s2">&quot;visit_date&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;visit&quot;</span><span class="p">:</span> <span class="s2">&quot;visit_id&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;dx_status&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;size_unit&quot;</span><span class="p">:</span> <span class="s2">&quot;size_unit&quot;</span><span class="p">,</span>
+    <span class="p">},</span>
+<span class="p">)</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">runtime</span><span class="o">.</span><span class="n">project</span><span class="p">(</span><span class="n">diagnosis</span><span class="p">,</span> <span class="p">{</span>
+    <span class="s2">&quot;dx_concept&quot;</span><span class="p">:</span> <span class="mi">4112853</span><span class="p">,</span>      <span class="c1"># Malignant tumor of breast</span>
+    <span class="s2">&quot;dx_date&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-02-11&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;visit_date&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-03-04&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;visit_id&quot;</span><span class="p">:</span> <span class="mi">1207</span><span class="p">,</span>
+    <span class="s2">&quot;dx_status&quot;</span><span class="p">:</span> <span class="s2">&quot;principal&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;size_concept&quot;</span><span class="p">:</span> <span class="mi">3018102</span><span class="p">,</span>    <span class="c1"># Size Tumor (LOINC 21889-1)</span>
+    <span class="s2">&quot;tumour_size&quot;</span><span class="p">:</span> <span class="mf">2.4</span><span class="p">,</span>
+    <span class="s2">&quot;size_unit&quot;</span><span class="p">:</span> <span class="mi">8582</span><span class="p">,</span>          <span class="c1"># centimetre</span>
+<span class="p">})</span>
+</code></pre></div>
+<p><code>result.to_dict()</code> includes the two rows, their link and the external map digest. The status is <code>ok</code>.</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;maps&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;diagnosis-status&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;cc144e10948e8f6bc935aaf9666d94d58e749cb3d3a79a135c9b6be3ff9511ce&quot;</span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;rows&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;row_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;diagnosis&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;cdm_table&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;condition_occurrence&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;fields&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">&quot;condition_concept_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">4112853</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;condition_start_date&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;2026-02-11&quot;</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;visit_occurrence_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1207</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;condition_status_concept_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">32902</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;row_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;tumour_size&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;cdm_table&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;measurement&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;fields&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">&quot;measurement_concept_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">3018102</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;measurement_date&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;2026-02-11&quot;</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;visit_occurrence_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1207</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;value_as_number&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">2.4</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;unit_concept_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">8582</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">],</span>
+<span class="w">  </span><span class="nt">&quot;links&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;source&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;tumour_size&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;target&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;row&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;diagnosis&quot;</span><span class="p">},</span>
+<span class="w">      </span><span class="nt">&quot;mechanism&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;measurement&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;fields&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">&quot;measurement_event_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;row&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;diagnosis&quot;</span><span class="p">},</span>
+<span class="w">        </span><span class="nt">&quot;meas_event_field_concept_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1147127</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>The SHA-256 digest under <code>maps</code> identifies the contents of the status map used for this record.</p>
+<p>The <a href="../projection/#example-a-cancer-diagnosis-form">overview</a> gives the results for this shape when parts of the record are missing or malformed. <a href="../projection/#columns-filled-by-the-loader">Columns filled by the loader</a> shows how the loader turns the link into <code>measurement_event_id</code>.</p>
+<h2 id="worked-example-4-the-diagnosis-shape-with-a-registry-extract">Worked example 4: the diagnosis shape with a registry extract<a class="headerlink" href="#worked-example-4-the-diagnosis-shape-with-a-registry-extract" title="Permanent link">&para;</a></h2>
+<p>A hospital cancer registry has different column names and supplies the size and unit as text. Bind those columns to the same diagnosis shape.</p>
+<div class="highlight"><pre><span></span><code><span class="n">registry</span> <span class="o">=</span> <span class="n">ShapeBinding</span><span class="p">(</span>
+    <span class="n">shape</span><span class="o">=</span><span class="s2">&quot;cancer_diagnosis_with_tumour_size&quot;</span><span class="p">,</span>
+    <span class="n">roles</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;diagnosis&quot;</span><span class="p">:</span> <span class="s2">&quot;PRIMARY_SITE_CONCEPT&quot;</span><span class="p">,</span> <span class="s2">&quot;size_test&quot;</span><span class="p">:</span> <span class="s2">&quot;TSIZE_CONCEPT&quot;</span><span class="p">,</span> <span class="s2">&quot;size&quot;</span><span class="p">:</span> <span class="s2">&quot;TSIZE_CM&quot;</span><span class="p">},</span>
+    <span class="n">context</span><span class="o">=</span><span class="p">{</span>
+        <span class="s2">&quot;diagnosis_date&quot;</span><span class="p">:</span> <span class="s2">&quot;DATE_DX&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;visit_date&quot;</span><span class="p">:</span> <span class="s2">&quot;DATE_ENCOUNTER&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;visit&quot;</span><span class="p">:</span> <span class="s2">&quot;ENCOUNTER_ID&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;DX_RANK&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;size_unit&quot;</span><span class="p">:</span> <span class="s2">&quot;TSIZE_UNIT&quot;</span><span class="p">,</span>
+    <span class="p">},</span>
+<span class="p">)</span>
+<span class="n">runtime</span><span class="o">.</span><span class="n">project</span><span class="p">(</span><span class="n">registry</span><span class="p">,</span> <span class="p">{</span>
+    <span class="s2">&quot;PRIMARY_SITE_CONCEPT&quot;</span><span class="p">:</span> <span class="mi">4112853</span><span class="p">,</span>
+    <span class="s2">&quot;DATE_DX&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-02-11&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;DATE_ENCOUNTER&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-03-04&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;ENCOUNTER_ID&quot;</span><span class="p">:</span> <span class="mi">1207</span><span class="p">,</span>
+    <span class="s2">&quot;DX_RANK&quot;</span><span class="p">:</span> <span class="s2">&quot;principal&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;TSIZE_CONCEPT&quot;</span><span class="p">:</span> <span class="mi">3018102</span><span class="p">,</span>
+    <span class="s2">&quot;TSIZE_CM&quot;</span><span class="p">:</span> <span class="s2">&quot;2.4&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;TSIZE_UNIT&quot;</span><span class="p">:</span> <span class="s2">&quot;8582&quot;</span><span class="p">,</span>
+<span class="p">})</span>
+</code></pre></div>
+<p>The row fields match those in the <a href="#worked-example-3-the-cancer-diagnosis-shape">diagnosis example</a>. Here the runtime reads <code>"2.4"</code> as a numeric value and <code>"8582"</code> as a concept ID. See <a href="../projection-authoring/#record-values">record values</a> for the accepted formats.</p>
+<h2 id="worked-example-5-checking-a-binding">Worked example 5: checking a binding<a class="headerlink" href="#worked-example-5-checking-a-binding" title="Permanent link">&para;</a></h2>
+<p>Call <code>check_binding()</code> when saving or reviewing a binding to catch problems before projecting any records. This binding spells <code>answer</code> as <code>answr</code> and puts <code>"1"</code> in both code groups.</p>
+<div class="highlight"><pre><span></span><code><span class="n">bad</span> <span class="o">=</span> <span class="n">ShapeBinding</span><span class="p">(</span>
+    <span class="n">shape</span><span class="o">=</span><span class="s2">&quot;criteria_gate_condition&quot;</span><span class="p">,</span>
+    <span class="n">roles</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;concept&quot;</span><span class="p">:</span> <span class="s2">&quot;stroke_concept&quot;</span><span class="p">,</span> <span class="s2">&quot;answr&quot;</span><span class="p">:</span> <span class="s2">&quot;stroke&quot;</span><span class="p">},</span>
+    <span class="n">codes</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;yes&quot;</span><span class="p">:</span> <span class="p">(</span><span class="s2">&quot;1&quot;</span><span class="p">,),</span> <span class="s2">&quot;no&quot;</span><span class="p">:</span> <span class="p">(</span><span class="s2">&quot;1&quot;</span><span class="p">,</span> <span class="s2">&quot;0&quot;</span><span class="p">)},</span>
+<span class="p">)</span>
+<span class="n">runtime</span><span class="o">.</span><span class="n">check_binding</span><span class="p">(</span><span class="n">bad</span><span class="p">)</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Issue</th>
+<th>Name</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>unknown_role</code></td>
+<td><code>answr</code></td>
+<td>No such role in the shape</td>
+</tr>
+<tr>
+<td><code>unbound_role</code></td>
+<td><code>answer</code></td>
+<td>Required role has no source key</td>
+</tr>
+<tr>
+<td><code>ambiguous_code</code></td>
+<td><code>1</code></td>
+<td>Code appears under both yes and no</td>
+</tr>
+</tbody>
+</table>
+<p><code>runtime.project(bad, record)</code> raises <code>BindingError</code> with the same issues.</p>
+<div class="highlight"><pre><span></span><code>binding for &#39;criteria_gate_condition&#39;: unknown_role &#39;answr&#39;, unbound_role &#39;answer&#39;, ambiguous_code &#39;1&#39;
+</code></pre></div>
+<p>Use <code>model_dump_json()</code> to save a binding with the source's other mapping files. Read it back with <code>model_validate_json()</code>.</p>
+<div class="highlight"><pre><span></span><code><span class="n">text</span> <span class="o">=</span> <span class="n">diagnosis</span><span class="o">.</span><span class="n">model_dump_json</span><span class="p">(</span><span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">ShapeBinding</span><span class="o">.</span><span class="n">model_validate_json</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="o">==</span> <span class="n">diagnosis</span>
+</code></pre></div>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.expand", "navigation.path", "navigation.top", "content.code.copy", "content.code.annotate"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+        <script src="https://unpkg.com/mermaid@10/dist/mermaid.min.js"></script>
+      
+        <script src="../js/mermaid-init.js"></script>
+      
+    
+  </body>
+</html>

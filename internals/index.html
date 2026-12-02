@@ -279,6 +279,151 @@
   
   
   
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semantic Projection
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Semantic Projection
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../projection/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../projection-examples/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Worked Examples
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../projection-authoring/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authoring Shapes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
     <li class="md-nav__item">
       <a href="../usage/tui/" class="md-nav__link">
         
@@ -369,6 +514,33 @@
     
   
     Schema & Instances
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../importing-schemas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Importing Schemas
   
 
     
@@ -860,6 +1032,7 @@
 │   ├── instance_loader.py   # YAML loading and profile interpolation helpers
 │   └── renderers.py         # HTML rendering helpers for notebooks
 └── schema/
+    ├── imports.py          # Installed schema paths and LinkML import map
     ├── codegen.py           # PydanticGenerator wrapper and CLI
     ├── dump.py              # YAML dump utility
     ├── configuration/
@@ -875,7 +1048,7 @@
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">omop_semantics</span><span class="w"> </span><span class="kn">import</span> <span class="n">UNKNOWN</span><span class="p">,</span> <span class="n">UnknownValue</span><span class="p">,</span> <span class="n">UnknownReason</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">omop_semantics</span><span class="w"> </span><span class="kn">import</span> <span class="n">BASE_DIR</span><span class="p">,</span> <span class="n">SCHEMA_DIR</span><span class="p">,</span> <span class="n">INSTANCE_DIR</span>
 </code></pre></div>
-<p><code>BASE_DIR</code> points to <code>src/omop_semantics/</code>. <code>SCHEMA_DIR</code> and <code>INSTANCE_DIR</code> point to the <code>configuration/</code> and <code>instances/</code> subdirectories.</p>
+<p><code>BASE_DIR</code> points to the installed <code>omop_semantics</code> package. <code>SCHEMA_DIR</code> and <code>INSTANCE_DIR</code> point to its <code>configuration/</code> and <code>instances/</code> subdirectories. LinkML consumers can use <code>omop_semantics.schema.schema_path()</code> and <code>importmap()</code> to resolve shipped schemas without network access.</p>
 <h3 id="value-set-runtime">Value-set runtime<a class="headerlink" href="#value-set-runtime" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">omop_semantics.runtime.default_valuesets</span><span class="w"> </span><span class="kn">import</span> <span class="n">runtime</span>
 </code></pre></div>
