@@ -17,6 +17,7 @@ valuesets:
       - treatment_intent
       - treatment_modality
       - treatment_modifier_values
+      - numeric_procedure_modifiers
   - name: condition_modifiers
     semantic_units: 
       - condition_modifier_values
@@ -61,6 +62,7 @@ valuesets:
   - name: measurements_numeric
     semantic_units:
       - body_size_units
+      - radiation_dose_units
       - body_size_measurements
       - lab_measurements
       - smoking_numeric

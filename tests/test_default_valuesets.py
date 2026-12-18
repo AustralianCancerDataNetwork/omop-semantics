@@ -204,3 +204,11 @@ def test_sact_drug_classification_exposes_inclusion_and_exclusion_anchors() -> N
     assert sact.excluded_parent_mapper() == {
         "hemonc_supportive_medication": 35807271
     }
+
+def test_radiotherapy_dose_uses_exact_observable_and_absorbed_dose_concepts() -> None:
+    modifier = runtime.treatment_modifiers.numeric_procedure_modifiers
+    units = runtime.measurements_numeric.radiation_dose_units
+
+    assert modifier.actual_external_beam_dose == 4160593
+    assert modifier.exact_ids == {4160593}
+    assert units.exact_mapper() == {"gy": 9519, "cgy": 32666}

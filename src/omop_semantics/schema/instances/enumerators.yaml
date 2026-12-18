@@ -136,6 +136,15 @@ named_enumerators:
         label: complete_response
       - concept_id: 734306
         label: initial_diagnosis
+  - name: numeric_procedure_modifiers
+    class_uri: OmopEnum
+    notes: >
+      Exact numeric concepts used to describe a linked procedure. Actual
+      external beam radiation therapy dose is an Observation-domain SNOMED
+      observable used as a procedure-linked Measurement in the O3 proposal.
+    enum_members:
+      - concept_id: 4160593
+        label: actual_external_beam_dose
   - name: numeric_condition_modifiers
     class_uri: OmopEnum
     enum_members:
@@ -278,6 +287,16 @@ named_enumerators:
     enum_members:
       - concept_id: 601349
         label: distress_thermometer
+  - name: radiation_dose_units
+    class_uri: OmopEnum
+    notes: >
+      UCUM units of physical absorbed dose. One centigray is 0.01 gray.
+      Weighted ion dose units require a separate policy.
+    enum_members:
+      - concept_id: 9519
+        label: gy
+      - concept_id: 32666
+        label: cgy
   - name: body_size_units
     class_uri: OmopEnum
     enum_members:
