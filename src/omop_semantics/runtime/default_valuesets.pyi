@@ -93,6 +93,7 @@ class _RuntimeValueSet_treatment_modifiers(RuntimeValueSet):
     treatment_intent: _RuntimeSemanticUnit_treatment_modifiers_treatment_intent
     treatment_modality: _RuntimeSemanticUnit_treatment_modifiers_treatment_modality
     treatment_modifier_values: _RuntimeSemanticUnit_treatment_modifiers_treatment_modifier_values
+    numeric_procedure_modifiers: _RuntimeSemanticUnit_treatment_modifiers_numeric_procedure_modifiers
 
 class _RuntimeSemanticUnit_treatment_modifiers_treatment_intent(RuntimeSemanticUnit):
     adjuvant: int
@@ -111,6 +112,10 @@ class _RuntimeSemanticUnit_treatment_modifiers_treatment_modifier_values(Runtime
     rt_projection: int
     rt_site: int
     treatment_modifier_values: RuntimeGroup
+
+class _RuntimeSemanticUnit_treatment_modifiers_numeric_procedure_modifiers(RuntimeSemanticUnit):
+    actual_external_beam_dose: int
+    numeric_procedure_modifiers: RuntimeEnum
 
 class _RuntimeValueSet_condition_modifiers(RuntimeValueSet):
     condition_modifier_values: _RuntimeSemanticUnit_condition_modifiers_condition_modifier_values
@@ -265,6 +270,7 @@ class _RuntimeSemanticUnit_sact_sact_drug_classification(RuntimeSemanticUnit):
 
 class _RuntimeValueSet_measurements_numeric(RuntimeValueSet):
     body_size_units: _RuntimeSemanticUnit_measurements_numeric_body_size_units
+    radiation_dose_units: _RuntimeSemanticUnit_measurements_numeric_radiation_dose_units
     body_size_measurements: _RuntimeSemanticUnit_measurements_numeric_body_size_measurements
     lab_measurements: _RuntimeSemanticUnit_measurements_numeric_lab_measurements
     smoking_numeric: _RuntimeSemanticUnit_measurements_numeric_smoking_numeric
@@ -279,6 +285,11 @@ class _RuntimeSemanticUnit_measurements_numeric_body_size_units(RuntimeSemanticU
     lb: int
     m2: int
     pct: int
+
+class _RuntimeSemanticUnit_measurements_numeric_radiation_dose_units(RuntimeSemanticUnit):
+    cgy: int
+    gy: int
+    radiation_dose_units: RuntimeEnum
 
 class _RuntimeSemanticUnit_measurements_numeric_body_size_measurements(RuntimeSemanticUnit):
     body_size_measurements: RuntimeEnum
