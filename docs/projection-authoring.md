@@ -241,7 +241,13 @@ context:
 
 List unknown codes under the component they belong to. Blank values and declared codes make that component missing. A missing year always advances to the next source. With a known year, `month: december_31` estimates an unknown month as December 31 and records any supplied day it drops. With a known month, `day: last_day_of_month` estimates an unknown day as the last day of that month. A missing part without an applicable estimate advances to the next source.
 
-The optional `event_date_not_after` is an inclusive bound on the selected date. An estimate above the bound is clamped only if the bound is on or after the earliest date allowed by the known parts. That is January 1 when the month is unknown, or the first day of the known month when only the day is unknown. An earlier bound makes the result `invalid`, as does an exact date above the bound. A configured bound must be supplied as a complete date. For each emitted row with an estimate, `ProjectionResult.estimated_dates` records the zero-based source index, known and imputed parts, matched unknown codes, any dropped day, and the original and final estimated dates. Both dates are serialized as ISO strings by `to_dict()`.
+The optional `event_date_not_after` is an inclusive upper bound on the selected date, and must be supplied as a complete date:
+
+- An estimated date above the bound is pulled back to the bound. For example, a death known only as "2024" is estimated as 2024-12-31, and a bound of 2024-06-30 moves it to 2024-06-30.
+- A bound earlier than the known parts allow (before January 1 when the month is unknown, or before the first of the month when only the day is unknown) makes the result `invalid`.
+- An exact date above the bound makes the result `invalid`.
+
+Each row built from an estimate has an entry in `ProjectionResult.estimated_dates`: which date source was used, the known and imputed parts, and the estimate before and after the bound was applied.
 
 Visit and care-site inputs are positive integer IDs, and each needs the matching column in the profile.
 
@@ -258,17 +264,35 @@ The `constraints` list checks the row's main concept. These checks are recorded 
 | `standard_only` | none | a standard concept |
 | `domain` | an OMOP domain, such as `Condition` | in that domain |
 
-Checks that need the vocabulary use a `VocabularyOracle` passed to the runtime:
+Checks that need the vocabulary use a `VocabularyOracle` passed to the runtime
+(`omop_semantics.projection.oracle`). It asks six questions, and each method's
+docstring states what a correct answer is:
+
+| Method | Correct answer |
+| --- | --- |
+| `is_descendant(concept_id, ancestor_id)` | a `concept_ancestor` row with that ancestor and descendant exists, including the self row of a standard or classification concept (the [concept-set contract](valuesets.md#concept-set-contract)) |
+| `is_standard(concept_id)` | `standard_concept = 'S'` and valid |
+| `domain_of(concept_id)` | its `domain_id`; `None` if unknown or invalid |
+| `reverse_relationship_concept_id(concept_id)` | the reverse relationship's concept ID; `None` if not a relationship concept |
+| `domain_concept_id(domain_id)` | the domain's concept ID; `None` if there is no such domain |
+| `closed_answer_concept_ids(question_concept_id)` | targets of valid `Has Answer` rows; `None` if there are none (never an empty set); `CheckStatus.deferred` if the vocabulary could not be read |
+
+omop-alchemy provides one for an OMOP database (`omop_alchemy.toolkit.core.concepts.AlchemyVocabularyOracle`,
+with the `semantics` extra). If you write your own, test it with
+`check_vocabulary_oracle`, which returns every rule it breaks:
 
 ```python
-class VocabularyOracle(Protocol):
-    def is_descendant(self, concept_id: int, ancestor_id: int) -> bool: ...
-    def is_standard(self, concept_id: int) -> bool: ...
-    def domain_of(self, concept_id: int) -> str | None: ...
-    def reverse_relationship_concept_id(self, concept_id: int) -> int | None: ...
-    def domain_concept_id(self, domain_id: str) -> int | None: ...
-    def closed_answer_concept_ids(self, question_concept_id: int) -> ClosedAnswerList: ...
+from omop_semantics.projection import check_vocabulary_oracle
+
+assert check_vocabulary_oracle(my_oracle, shapes=shape_runtime) == ()
 ```
+
+The concepts it asks about come from omop-semantics content: the shipped
+registry's anchors and exact members, and the relationship concepts of the
+`fact_relationship` links in the shapes you pass. So it runs against any full
+OMOP vocabulary; pass `concept_ids=` for a vocabulary that holds only some
+concepts. The runtime caches every answer, so an oracle can answer one concept
+at a time.
 
 Without an oracle, checks that the registry alone can answer still run. For example, a concept that is itself an anchor passes `descendants`. Other checks are reported as `deferred` and do not count as passed. A failed check makes the result `invalid`.
 
@@ -296,7 +320,7 @@ The result records this as an `answer_list` check with `origin: shape`. Its `con
 
 Projection also checks every emitted concept column that has an `fkDomain` in the OMOP CDM 5.4.3 field specification. The row's CDM table and column determine the domain. For example, `measurement.unit_concept_id` requires a standard Unit concept, and `condition_occurrence.condition_status_concept_id` requires a standard Condition Status concept. A column with a blank or `NA` domain has no CDM domain rule.
 
-The first binding check for a shape validates its static candidates, including fixed concepts, mapped concepts and unit policy references. The runtime caches that outcome. Each binding check also validates fixed inputs against the columns they supply. A known failure is an `invalid_column_concept` binding issue before projection reads the record. The runtime caches each concept's domain and standardness across these checks and projection.
+Binding checks apply the same rules to concepts known before any record is read: fixed concepts, mapped concepts and unit references. A failure there is an `invalid_column_concept` binding issue.
 
 When emitting a row or link, projection checks the covered columns regardless of how their values were supplied. The supplied unit is checked before conversion, and the written unit is checked if conversion changes it. Results record these checks with `origin: cdm`. Concept `0` passes the CDM check without consulting the oracle. Without an oracle, nonzero concepts are reported as `deferred`. A failed CDM check makes the result `invalid` and withholds the affected row.
 

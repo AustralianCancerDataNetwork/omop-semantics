@@ -12,7 +12,6 @@ All tests must pass against the pre-change tree.
 from __future__ import annotations
 
 import pytest
-from pydantic import ValidationError
 
 from omop_semantics import INSTANCE_DIR
 from omop_semantics.schema import codegen
@@ -109,8 +108,6 @@ GOLDEN_CDM_TABLES = {
 def _profile_paths():
     return [
         INSTANCE_DIR / "profile_groups.yaml",
-        INSTANCE_DIR / "omop_staging.yaml",
-        INSTANCE_DIR / "omop_episodes.yaml",
     ]
 
 
@@ -127,15 +124,14 @@ def test_p0_demographic_registry_loads_and_compiles():
     assert engine.registry_runtime.template_names == set(GOLDEN_DEMOGRAPHIC_REGISTRY)
 
 
-def test_p0_genomic_registry_currently_fails_strict_validation():
-    """DOCUMENTS a pre-existing inconsistency: genomic.yaml references value_concept by name and
-    carries parent_concepts under class_uri OmopConcept, so it does NOT validate as a
-    RegistryFragment today. FLIPS WITH: a future genomic/schema reconciliation (then update this)."""
-    with pytest.raises(ValidationError):
-        OmopSemanticEngine.from_yaml_paths(
-            registry_paths=[INSTANCE_DIR / "genomic.yaml"],
-            profile_paths=[],
-        )
+def test_p0_genomic_registry_loads_and_compiles():
+    """genomic.yaml validates as a RegistryFragment since 1.0 (value concept defined inline)."""
+    engine = OmopSemanticEngine.from_yaml_paths(
+        registry_paths=[INSTANCE_DIR / "genomic.yaml"],
+        profile_paths=[],
+    )
+    engine.registry_runtime.compile_index()
+    assert engine.registry_runtime.template_names == {"ALK", "BRAF", "EGFR", "RET", "ROS1"}
 
 
 def test_p0_symbolic_files_load_without_error():

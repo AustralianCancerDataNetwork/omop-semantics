@@ -12,8 +12,6 @@ def test_semantic_engine_loads_builtin_templates_and_profiles() -> None:
         ],
         profile_paths=[
             INSTANCE_DIR / "profile_groups.yaml",
-            INSTANCE_DIR / "omop_staging.yaml",
-            INSTANCE_DIR / "omop_episodes.yaml",
         ],
     )
 
@@ -25,9 +23,7 @@ def test_semantic_engine_loads_builtin_templates_and_profiles() -> None:
     assert tpl.entity_concept_ids == {4155450}
     assert tpl.value_concept_ids is None
     assert engine.profile_runtime is not None
-    (field_enum,) = engine.profile_runtime.get("ModifierFields")["registry_members"]
-    assert field_enum == "modifier_fields"
-    assert "measurement_id" in getattr(runtime.modifiers, field_enum).labels
+    assert "measurement_id" in runtime.modifiers.modifier_fields.labels
 
 
 def test_semantic_engine_exposes_profile_groups_and_value_scopes() -> None:

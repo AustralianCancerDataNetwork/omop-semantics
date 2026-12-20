@@ -1,14 +1,23 @@
 from __future__ import annotations
 
+import re
 import warnings
 
 import pytest
 
-from omop_semantics.runtime.default_valuesets import enumerators, runtime
+from linkml_runtime.loaders import yaml_loader
+
+from omop_semantics import INSTANCE_DIR
+from omop_semantics.runtime.default_valuesets import runtime
+from omop_semantics.schema.generated_models.omop_named_sets import CDMSemanticUnits
 from omop_semantics.runtime.value_sets import (
     compile_valuesets,
     index_semantic_units,
     interpolate_valuesets,
+)
+
+enumerators = yaml_loader.load(
+    str(INSTANCE_DIR / "enumerators.yaml"), target_class=CDMSemanticUnits
 )
 
 
@@ -107,8 +116,8 @@ def test_runtime_attribute_lookup_respects_namespace_boundaries() -> None:
 def test_default_valuesets_expose_id_sets_for_downstream_use() -> None:
     episode_types = runtime.types.disease_episode_types
 
-    assert 32533 in episode_types.ids
-    assert 32949 in episode_types.ids
+    assert 32533 in episode_types.exact_ids
+    assert 32949 in episode_types.exact_ids
     assert "episode_of_care" in episode_types.labels
 
 
@@ -139,9 +148,9 @@ def test_cancer_procedure_groups_expose_governed_modality_anchors() -> None:
         "large_intestine_excision": 4029565,
         "kidney_excision": 4027426,
         "urinary_bladder_excision": 4029571,
-        "prostate_operation": 4250917,
-        "breast_operation": 4194253,
-        "liver_operation": 4171687,
+        "prostatectomy": 4235738,
+        "breast_excision": 37164749,
+        "liver_excision": 4030150,
         "endocrine_system_excision": 4027422,
         "lymph_node_excision": 4238646,
     }
@@ -176,20 +185,39 @@ def test_cancer_procedure_groups_expose_governed_modality_anchors() -> None:
     assert "Cancer-directed surgery" in surgery_html
 
 
-def test_group_ids_are_deprecated_but_enum_ids_remain_supported() -> None:
+def test_flat_unit_and_group_accessors_are_removed_but_enum_ids_remain() -> None:
     surgery = runtime.cancer_procedures.cancer_indicating_surgery
     surgery_group = surgery.groups["cancer_indicating_surgery_parent_concepts"]
 
-    with pytest.warns(DeprecationWarning, match="use parent_ids"):
-        assert surgery_group.ids == surgery.parent_ids
+    for removed, replacement in (
+        ("ids", "parent_ids"),
+        ("excluded_ids", "excluded_parent_ids"),
+        ("mapper", "parent_mapper()"),
+        ("excluded_mapper", "excluded_parent_mapper()"),
+    ):
+        with pytest.raises(AttributeError, match=re.escape(replacement)):
+            getattr(surgery_group, removed)
 
-    with pytest.warns(DeprecationWarning, match="group-backed units"):
-        assert surgery.ids == surgery.parent_ids | surgery.exact_ids
+    # Units have no flat ids at all, group-backed or not.
+    for unit in (surgery, runtime.types.disease_episode_types):
+        with pytest.raises(AttributeError, match="use exact_ids, parent_ids"):
+            unit.ids
 
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
-        assert 32533 in runtime.types.disease_episode_types.ids
-    assert not [warning for warning in caught if warning.category is DeprecationWarning]
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        episode_enum = runtime.types.disease_episode_types.enums["disease_episode_types"]
+        assert episode_enum.ids == runtime.types.disease_episode_types.exact_ids
+
+
+def test_semantic_unit_attribute_fallthrough_is_labels_only() -> None:
+    staging_t = runtime.staging.t_stage_concepts
+
+    assert staging_t.t3 == 1634376
+    assert "t3" in staging_t.labels
+    with pytest.raises(AttributeError):
+        staging_t.mapper()
+    with pytest.raises(AttributeError):
+        staging_t.excluded_parent_ids_typo
 
 
 def test_composite_semantic_units_reject_ambiguous_group_composition() -> None:
@@ -274,3 +302,32 @@ def test_radiotherapy_dose_uses_exact_observable_and_absorbed_dose_concepts() ->
     assert modifier.actual_external_beam_dose == 4160593
     assert modifier.exact_ids == {4160593}
     assert units.exact_mapper() == {"gy": 9519, "cgy": 32666}
+
+
+def test_groups_never_collapse_to_int_on_attribute_access() -> None:
+    from omop_semantics.runtime import RuntimeGroup
+
+    # One parent, no exclusions: still a group; int() gives the anchor.
+    metastatic = runtime.condition_modifiers.metastatic_disease_concepts.metastatic_disease_concepts
+    assert isinstance(metastatic, RuntimeGroup)
+    assert metastatic.is_singleton
+    assert int(metastatic) == metastatic.value == 36769180
+    assert metastatic.parent_ids == {36769180}
+
+    # One parent plus an exclusion: one ID would drop the exclusion.
+    sact = runtime.sact.sact_drug_classification.sact_drug_classification
+    assert isinstance(sact, RuntimeGroup)
+    assert not sact.is_singleton
+    assert sact.excluded_parent_ids == {35807271}
+    with pytest.raises(ValueError, match="excluded anchors"):
+        int(sact)
+
+    # Several parents.
+    with pytest.raises(ValueError, match="parent anchors; use parent_ids"):
+        runtime.staging.t_stage_concepts.t_stage_concepts.value
+
+    # Every group reached by attribute is the group object itself.
+    for value_set in runtime:
+        for unit in runtime[value_set].members.values():
+            for name, group in unit.groups.items():
+                assert getattr(unit, name) is group

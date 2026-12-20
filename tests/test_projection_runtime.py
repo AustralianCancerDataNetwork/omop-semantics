@@ -3,13 +3,8 @@ from __future__ import annotations
 import pytest
 
 from omop_semantics import INSTANCE_DIR
-from omop_semantics.runtime import (
-    OmopSemanticEngine,
-    ProjectedOutputBundle,
-    ProjectedOutputLink,
-    ProjectedOutputRow,
-    SuppressedRow,
-)
+from omop_semantics.profiles import ProjectedOutputRow
+from omop_semantics.runtime import OmopSemanticEngine
 
 
 def test_projection_profile_runtime_exposes_extended_profile_slots() -> None:
@@ -86,73 +81,3 @@ def test_projected_output_row_rejects_unknown_slots() -> None:
                 "bogus_field": 99,
             },
         )
-
-
-def test_projected_output_bundle_serializes_rows_and_links() -> None:
-    engine = OmopSemanticEngine.from_yaml_paths(
-        registry_paths=[INSTANCE_DIR / "demographic.yaml"],
-        profile_paths=[],
-    )
-
-    procedure_profile = engine.projection_profiles.get("procedure_with_inline_modifier")
-    row = ProjectedOutputRow(
-        row_id="procedure",
-        profile=procedure_profile,
-        fields={
-            "procedure_concept_id": 1001,
-            "modifier_concept_id": 2002,
-        },
-    )
-    link = ProjectedOutputLink(
-        source_row="procedure",
-        target_row="procedure",
-        relationship_type="self_modifier",
-        source_field="modifier_concept_id",
-        target_field="procedure_concept_id",
-    )
-    bundle = ProjectedOutputBundle(
-        definition_name="inline_modifier_demo",
-        role="procedure_modifier",
-        rows=[row],
-        links=[link],
-        constraint_checks=[{"kind": "unit", "status": "not_applicable"}],
-        audit_notes=["demo bundle"],
-    )
-
-    payload = bundle.to_dict()
-
-    assert payload["definition_name"] == "inline_modifier_demo"
-    assert payload["rows"][0]["profile"] == "procedure_with_inline_modifier"
-    assert payload["links"][0]["relationship_type"] == "self_modifier"
-    assert payload["constraint_checks"][0]["status"] == "not_applicable"
-    assert payload["suppressed_rows"] == []
-
-
-def test_projected_output_bundle_serializes_suppressed_rows() -> None:
-    bundle = ProjectedOutputBundle(
-        definition_name="condition_with_status_from_secondary_field",
-        role="condition_modifier",
-        rows=[],
-        suppressed_rows=[
-            SuppressedRow(
-                row_id="condition",
-                reason="derivation rule for 'condition_status_concept_id' matched a suppress code",
-                source_field="source.role_field",
-                source_code="3",
-            )
-        ],
-    )
-
-    payload = bundle.to_dict()
-
-    assert payload["rows"] == []
-    assert payload["suppressed_rows"] == [
-        {
-            "row_id": "condition",
-            "reason": (
-                "derivation rule for 'condition_status_concept_id' matched a suppress code"
-            ),
-            "source_field": "source.role_field",
-            "source_code": "3",
-        }
-    ]

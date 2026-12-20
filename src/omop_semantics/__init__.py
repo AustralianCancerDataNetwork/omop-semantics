@@ -24,42 +24,48 @@ __all__ = [
     "BASE_DIR",
     "SCHEMA_DIR",
     "INSTANCE_DIR",
-    "main",
 ]
 
 
-def main(argv: "list[str] | None" = None) -> int:
-    """Console entry point (``omop-semantics``).
+_USAGE = """\
+usage: omop-semantics <command> [options]
 
-    Subcommands:
-      gen-models   (re)generate the committed pydantic models from the LinkML schema.
-      tui          launch the interactive output-definition explorer.
-      audit-concepts
-                   report bundled concepts missing, deprecated or non-standard
-                   in your local vocabulary (needs the ``audit`` extra).
-    """
+commands:
+  importmap       write a LinkML importmap for the installed schemas
+  gen-models      regenerate the committed models from the LinkML schema
+                  (source checkout only; needs the ``codegen`` extra)
+
+Run ``omop-semantics <command> --help`` for a command's options.
+"""
+
+
+def main(argv: "list[str] | None" = None) -> int:
+    """Console entry point (``omop-semantics``)."""
     import sys
 
     argv = list(sys.argv[1:] if argv is None else argv)
-    if argv and argv[0] == "gen-models":
-        from omop_semantics.schema.codegen import cli as gen_models_cli
-
-        return gen_models_cli(argv[1:])
-    if argv and argv[0] == "importmap":
+    command, rest = (argv[0], argv[1:]) if argv else (None, [])
+    if command == "audit-concepts":
+        print(
+            "audit-concepts moved out of the package in 1.0: from an omop-semantics "
+            "checkout, run `uv run --group audit scripts/audit_concepts.py`.",
+            file=sys.stderr,
+        )
+        return 2
+    if command == "importmap":
         from omop_semantics.schema.imports import cli as importmap_cli
 
-        return importmap_cli(argv[1:])
-    if argv and argv[0] == "tui":
-        from omop_semantics.runtime.tui.app import cli as tui_cli
+        return importmap_cli(rest)
+    if command == "gen-models":
+        try:
+            from omop_semantics.schema.codegen import cli as gen_models_cli
+        except ImportError as exc:
+            print(exc, file=sys.stderr)
+            return 2
+        return gen_models_cli(rest)
+    if command in ("-h", "--help"):
+        print(_USAGE)
+        return 0
 
-        return tui_cli(argv[1:])
-    if argv and argv[0] == "audit-concepts":
-        from omop_semantics.audit.cli import cli as audit_cli
-
-        return audit_cli(argv[1:])
-
-    print(
-        "usage: omop-semantics {gen-models|importmap|tui|audit-concepts} ...",
-        file=sys.stderr,
-    )
+    print(_USAGE, file=sys.stderr)
     return 2

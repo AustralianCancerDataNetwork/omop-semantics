@@ -1,42 +1,32 @@
 # Concept audit
 
-The `omop-semantics audit-concepts` command checks the concept IDs distributed with the package against a local OMOP vocabulary, identifying missing, deprecated, replaced and non-standard concepts.
+The concept audit checks the concept IDs distributed with omop-semantics against a local OMOP vocabulary, identifying missing, deprecated, replaced and non-standard concepts.
 
 Vocabulary coverage and concept validity depend on the release date and vocabulary selection of each Athena download. As built vocabularies cannot be redistributed, the audit is performed against the local installation.
 
-The audit is read-only. It returns exit code 0 whenever the vocabulary tables can be read, irrespective of its findings, because applications may depend on only a subset of the bundled value sets. It returns exit code 2 only when the vocabulary cannot be reached.
+The audit is read-only. It exits 0 whenever it can read the vocabulary, even when it reports findings, since most applications use only some of the bundled value sets. It exits 2 when the vocabulary cannot be reached.
 
-## Installation
+## Running it
 
-The audit uses `oa-configurator` for database connectivity, available as an optional dependency.
+The audit is a repository script, `scripts/audit_concepts.py`, not part of the installed package. It reads the vocabulary through [omop-alchemy](https://github.com/AustralianCancerDataNetwork/omop-alchemy), which itself depends on omop-semantics, so the script's dependencies live in the repository's `audit` dependency group.
 
-```bash
-pip install 'omop-semantics[audit]'
-```
-
-Install the appropriate database driver if required:
+From an omop-semantics checkout:
 
 ```bash
-pip install 'oa-configurator[postgres]'
-# or
-pip install 'oa-configurator[duckdb]'
+uv run --group audit scripts/audit_concepts.py
 ```
+
+The `audit` group installs omop-alchemy with the PostgreSQL and DuckDB drivers. It audits the omop-semantics in the checkout.
 
 ## Database configuration
 
-By default, the audit uses the stack configuration's `cdm_db` database entry, into which omop-alchemy loads the vocabulary. To use a different default, set `cdm_db` under `[tools.omop_semantics]`. This supports vocabularies stored alongside the CDM or in a separate database or schema.
-
-```bash
-omop-semantics audit-concepts
-```
+The audit uses omop-alchemy's stack-config database, `cdm_db` under `[tools.omop_alchemy]`, which is where omop-alchemy loads the vocabulary. Vocabularies stored alongside the CDM or in a separate database or schema are both supported. Set it up with `omop-config configure omop_alchemy` if you have not already.
 
 To select a different database entry:
 
 ```bash
-omop-semantics audit-concepts --database other
+uv run --group audit scripts/audit_concepts.py --database other
 ```
-
-Without a stack configuration, set `ENGINE_CDM` or `ENGINE` to a SQLAlchemy connection URL. The vocabulary tables must be accessible in the default schema.
 
 ## Audit results
 
@@ -59,26 +49,3 @@ Affected units are listed under their respective value sets. The detailed report
 | `used by` | Runtime value set paths (`runtime.<value set>.<unit>`) containing the concept. |
 
 Review `DRIFT` and `MISSING` findings for value sets used by the application. Missing vocabulary coverage can be addressed locally. Where bundled concept references require updating, raise an issue with the relevant audit findings and suggested replacement concepts.
-
-## Programmatic use
-
-Concept collection, classification and report rendering are available without the optional database dependencies. The audit accepts any lookup implementation conforming to the `ConceptLookup` protocol, which defines `concepts()`, `replacements()` and `vocabulary_version()`.
-
-```python
-from omop_semantics.audit import (
-    build_report,
-    collect_concept_refs,
-    render_text,
-    runtime_concept_ids,
-)
-from omop_semantics.runtime.default_valuesets import runtime
-
-report = build_report(
-    collect_concept_refs(),
-    my_lookup,
-    value_sets=runtime_concept_ids(runtime),
-    source="my vocabulary",
-)
-
-print(render_text(report))
-```

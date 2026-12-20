@@ -2,7 +2,7 @@
 
 `omop_semantics.unknowns` loads a small catalogue of behavioural fallbacks. The identifiers and reasons live in `schema/instances/unknowns.yaml` and are validated against `schema/configuration/core/omop_unknowns.yaml`.
 
-These entries are deliberately separate from the value-set runtime: `reason` records why a fallback was selected, not membership in an OMOP value set.
+These entries are not part of the value-set runtime: `reason` records why a fallback was chosen, not membership in an OMOP value set.
 
 ```python
 from omop_semantics.unknowns import UNKNOWN
@@ -19,7 +19,7 @@ UNKNOWN["cob"].reason          # → "missing"
 | `cob` | `missing` |
 | `therapeutic_regimen` | `mapping_failed` |
 
-`UNKNOWN` is read-only. Each `UnknownValue` is a frozen dataclass with `concept_id`, `label` (the key), and a required `reason`.
+`UNKNOWN` is read-only. Each entry is an `UnknownValue` with `concept_id`, `label` (its key) and `reason`.
 
 ## Reasons
 
@@ -28,4 +28,4 @@ UNKNOWN["cob"].reason          # → "missing"
 | `missing` | The source value was absent. |
 | `mapping_failed` | A source value was present but could not be mapped. |
 
-The `UnknownReason` enum is generated from the catalogue schema and re-exported from `omop_semantics.unknowns`.
+The reasons are available as the `UnknownReason` enum from `omop_semantics.unknowns`.

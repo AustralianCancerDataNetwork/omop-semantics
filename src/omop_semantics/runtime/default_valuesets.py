@@ -1,23 +1,26 @@
+"""The default value-set runtime compiled from the shipped YAML.
+
+``runtime`` is the only public name in this module; everything else is a
+private build step.
+"""
+
 from linkml_runtime.loaders import yaml_loader
 
-from omop_semantics import INSTANCE_DIR, SCHEMA_DIR
 from omop_semantics.runtime.value_sets import (
     compile_valuesets,
     index_semantic_units,
     interpolate_valuesets,
 )
 from omop_semantics.schema.generated_models.omop_named_sets import CDMSemanticUnits
+from omop_semantics.utils.paths import INSTANCE_DIR
 
-schema_path = SCHEMA_DIR / 'core' / 'omop_named_sets.yaml'
-enumerator_instances = INSTANCE_DIR / "enumerators.yaml"
-valueset_definitions = INSTANCE_DIR / "valuesets.yaml"
+__all__ = ["runtime"]
 
-enumerators = yaml_loader.load(
-    f'{INSTANCE_DIR / "enumerators.yaml"}',
+_enumerators = yaml_loader.load(
+    str(INSTANCE_DIR / "enumerators.yaml"),
     target_class=CDMSemanticUnits,
 )
-
-idx = index_semantic_units(enumerators) # type: ignore
-value_sets = yaml_loader.load_as_dict(str(INSTANCE_DIR / 'valuesets.yaml'))
-value_set_objects = interpolate_valuesets(value_sets, idx) # type: ignore
-runtime = compile_valuesets(value_set_objects)
+_index = index_semantic_units(_enumerators)  # type: ignore
+_raw_value_sets = yaml_loader.load_as_dict(str(INSTANCE_DIR / "valuesets.yaml"))
+_value_set_objects = interpolate_valuesets(_raw_value_sets, _index)  # type: ignore
+runtime = compile_valuesets(_value_set_objects)

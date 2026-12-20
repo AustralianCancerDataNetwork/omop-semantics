@@ -14,3 +14,6 @@ examples/output/
 
 # Test coverage
 .coverage
+
+# MkDocs build output
+site/

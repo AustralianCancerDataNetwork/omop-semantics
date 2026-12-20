@@ -12,6 +12,7 @@ from omop_semantics.schema.generated_models.omop_semantic_registry import (
 from pathlib import Path
 from dataclasses import dataclass
 from typing import Iterable, TypedDict, Optional, Set
+from .value_sets import check_group_anchors
 from .renderers import render_semantic_object, render_profile_object, Html, tr, h, table, as_list, render_compiled_templates
 from .instance_loader import (
     load_profiles,
@@ -22,8 +23,7 @@ from .instance_loader import (
     needs_profile_interpolation,
 )
 from omop_semantics.utils.paths import INSTANCE_DIR
-from .projection import ProjectionProfileRuntime, RuntimeProjectionProfile
-from .output_definitions import OutputDefinition, OutputDefinitionRuntime
+from omop_semantics.profiles import ProjectionProfileRuntime, RuntimeProjectionProfile
 
 
 class CompiledTemplate(TypedDict):
@@ -106,7 +106,10 @@ class OmopSemanticResolver:
             }
         
         if isinstance(obj, OmopGroup):
-            # Return only the anchor concepts for the group
+            # The listed anchors only: descendant expansion and exclusions need a
+            # vocabulary. A concept may not be both an included and an excluded
+            # anchor, so no exclusion can remove a listed anchor.
+            check_group_anchors(obj)
             return {
                 parent.concept_id
                 for parent in (obj.parent_concepts or [])
@@ -397,12 +400,22 @@ class OmopRegistryRuntime:
         return [RuntimeTemplate.from_compiled(c) for c in self.by_role(role)]
 
     def allows_concept(self, template_name: str, concept_id: int) -> bool:
-        """Return `True` if `concept_id` is allowed in the template's entity slot."""
+        """Return `True` if `concept_id` is listed in the template's entity slot.
+
+        This is **anchor membership**: enum members and group anchors as written,
+        with no descendant expansion and no exclusions (they need a vocabulary).
+        A descendant of a group anchor returns `False`. For full concept-set
+        membership use omop-alchemy's governed concept sets, which apply the
+        `concept_ancestor` contract.
+        """
         tpl = self.get(template_name)
         return concept_id in tpl["entity_concept_ids"]
 
     def allows_value(self, template_name: str, concept_id: int) -> bool:
-        """Return `True` if `concept_id` is allowed in the template's value slot."""
+        """Return `True` if `concept_id` is listed in the template's value slot.
+
+        Anchor membership, as for `allows_concept`.
+        """
         tpl = self.get(template_name)
         values = tpl["value_concept_ids"]
         return values is not None and concept_id in values
@@ -1148,18 +1161,3 @@ class OmopSemanticEngine:
             ])
 
         return Html("".join(parts))
-
-    def build_output_definition_runtime(
-        self,
-        definitions: Iterable[OutputDefinition],
-    ) -> OutputDefinitionRuntime:
-        """
-        Compile programmatic output definitions against the loaded profile catalogue.
-
-        This is the additive bridge from structural CDM profiles to deterministic
-        output bundles. The first implementation slice is intentionally runtime-only
-        and does not require a dedicated YAML schema for output definitions.
-        """
-        if self.projection_profiles is None:
-            raise RuntimeError("Projection profiles are not available on this semantic engine")
-        return OutputDefinitionRuntime(definitions, self.projection_profiles)
