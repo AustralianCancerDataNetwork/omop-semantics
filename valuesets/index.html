@@ -450,6 +450,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../usage/concept-audit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Concept Audit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../visualization/" class="md-nav__link">
         
   
@@ -749,6 +776,45 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#value-set-conventions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Value set conventions
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Value set conventions">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#source-types" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Source types
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#visit-modalities-and-provider-specialties" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Visit modalities and provider specialties
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#loading-your-own-value-sets" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -775,6 +841,17 @@
     <span class="md-ellipsis">
       
         RuntimeValueSets
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#omop_semantics.runtime.value_sets.RuntimeValueSets.__iter__" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        __iter__
       
     </span>
   </a>
@@ -998,6 +1075,45 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#value-set-conventions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Value set conventions
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Value set conventions">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#source-types" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Source types
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#visit-modalities-and-provider-specialties" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Visit modalities and provider specialties
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#loading-your-own-value-sets" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1024,6 +1140,17 @@
     <span class="md-ellipsis">
       
         RuntimeValueSets
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#omop_semantics.runtime.value_sets.RuntimeValueSets.__iter__" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        __iter__
       
     </span>
   </a>
@@ -1315,7 +1442,7 @@ parent-versus-exact expansion semantics. Enum-only semantic-unit <code>.ids</cod
 </tr>
 <tr>
 <td><code>measurements_numeric</code></td>
-<td>Body size units and measurements, lab values, smoking, PROMs, performance status</td>
+<td>Body size units and measurements, radiation dose units, lab values, smoking, PROMs, performance status</td>
 </tr>
 <tr>
 <td><code>staging</code></td>
@@ -1331,6 +1458,13 @@ parent-versus-exact expansion semantics. Enum-only semantic-unit <code>.ids</cod
 </tr>
 </tbody>
 </table>
+<h2 id="value-set-conventions">Value set conventions<a class="headerlink" href="#value-set-conventions" title="Permanent link">&para;</a></h2>
+<p>All concept IDs in the shipped value sets and registry instances are standard OMOP concepts.</p>
+<h3 id="source-types">Source types<a class="headerlink" href="#source-types" title="Permanent link">&para;</a></h3>
+<p><code>runtime.types.source_types</code> contains standard Type Concepts, which record the provenance of a CDM record. Records taken from the electronic health record use <code>ehr</code> or a more specific EHR member. Records derived by a defined algorithm use <code>standard_algorithm</code>, or <code>standard_algorithm_from_ehr</code> where the inputs are EHR records.</p>
+<h3 id="visit-modalities-and-provider-specialties">Visit modalities and provider specialties<a class="headerlink" href="#visit-modalities-and-provider-specialties" title="Permanent link">&para;</a></h3>
+<p><code>runtime.visits.visit_modalities.telehealth</code> is the standard Visit concept Telehealth.</p>
+<p><code>runtime.cancer_procedures.encounter_provider_specialty</code> and the provider specialty registry contain standard Provider concepts. <code>geneticist</code> is Clinical Genetics and Genomics (MD), and <code>medical_doctor</code> is Physician.</p>
 <h2 id="loading-your-own-value-sets">Loading your own value sets<a class="headerlink" href="#loading-your-own-value-sets" title="Permanent link">&para;</a></h2>
 <p>The default <code>runtime</code> object loads the shipped enumerators and value sets at import time. To load a custom set instead, use the compiler directly:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">linkml_runtime.loaders</span><span class="w"> </span><span class="kn">import</span> <span class="n">yaml_loader</span>
@@ -1410,6 +1544,26 @@ registry:</p>
 
 
 
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="omop_semantics.runtime.value_sets.RuntimeValueSets.__iter__" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">__iter__</span>
+
+
+<a href="#omop_semantics.runtime.value_sets.RuntimeValueSets.__iter__" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">__iter__</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Iterate value set names, sorted.</p>
+
+
+    </div>
+
+</div>
 
 
 

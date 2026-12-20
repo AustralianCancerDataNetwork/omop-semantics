@@ -610,6 +610,33 @@
   
   
     <li class="md-nav__item">
+      <a href="concept-audit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Concept Audit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../visualization/" class="md-nav__link">
         
   
@@ -990,7 +1017,7 @@
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">omop_semantics.runtime.default_valuesets</span><span class="w"> </span><span class="kn">import</span> <span class="n">runtime</span>
 
 <span class="n">condition_episodes</span><span class="p">[</span><span class="s2">&quot;episode_concept_id&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">runtime</span><span class="o">.</span><span class="n">types</span><span class="o">.</span><span class="n">disease_episode_types</span><span class="o">.</span><span class="n">episode_of_care</span>
-<span class="n">condition_episodes</span><span class="p">[</span><span class="s2">&quot;episode_type_concept_id&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">runtime</span><span class="o">.</span><span class="n">types</span><span class="o">.</span><span class="n">source_types</span><span class="o">.</span><span class="n">ehr_defined</span>
+<span class="n">condition_episodes</span><span class="p">[</span><span class="s2">&quot;episode_type_concept_id&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">runtime</span><span class="o">.</span><span class="n">types</span><span class="o">.</span><span class="n">source_types</span><span class="o">.</span><span class="n">ehr</span>
 </code></pre></div>
 <p>The <code>runtime</code> object is a read-only namespace. Top-level attributes correspond to named value sets (<code>runtime.genomic</code>, <code>runtime.staging</code>, <code>runtime.types</code>, etc.). Within each, semantic units are accessible by name, and their members by label.</p>
 <div class="highlight"><pre><span></span><code><span class="n">runtime</span><span class="o">.</span><span class="n">staging</span><span class="o">.</span><span class="n">t_stage_concepts</span><span class="o">.</span><span class="n">t3</span>          <span class="c1"># → int concept_id</span>
