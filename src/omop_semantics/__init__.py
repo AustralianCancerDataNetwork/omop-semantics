@@ -34,6 +34,9 @@ def main(argv: "list[str] | None" = None) -> int:
     Subcommands:
       gen-models   (re)generate the committed pydantic models from the LinkML schema.
       tui          launch the interactive output-definition explorer.
+      audit-concepts
+                   report bundled concepts missing, deprecated or non-standard
+                   in your local vocabulary (needs the ``audit`` extra).
     """
     import sys
 
@@ -50,6 +53,13 @@ def main(argv: "list[str] | None" = None) -> int:
         from omop_semantics.runtime.tui.app import cli as tui_cli
 
         return tui_cli(argv[1:])
+    if argv and argv[0] == "audit-concepts":
+        from omop_semantics.audit.cli import cli as audit_cli
 
-    print("usage: omop-semantics {gen-models|importmap|tui} ...", file=sys.stderr)
+        return audit_cli(argv[1:])
+
+    print(
+        "usage: omop-semantics {gen-models|importmap|tui|audit-concepts} ...",
+        file=sys.stderr,
+    )
     return 2

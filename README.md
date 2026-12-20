@@ -45,4 +45,5 @@ Use **omop-semantics** if you:
 - [Schema & Instances](docs/schema-and-instances.md) — authoring assets and file organisation
 - [Semantic Projection](docs/projection.md) — authoring shapes and projecting records
 - [Fallback Concepts](docs/unknowns.md) — the shipped unknown and default concepts
+- [Concept Audit](docs/usage/concept-audit.md) — check the bundled concepts against your local vocabulary
 - [Internals](docs/internals.md) — package structure and load-time behaviour

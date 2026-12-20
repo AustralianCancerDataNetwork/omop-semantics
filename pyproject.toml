@@ -41,6 +41,12 @@ dev = [
 tui = [
   "textual>=0.60",
 ]
+audit = [
+  "oa-configurator>=2.1.0,<3",
+]
+
+[project.entry-points."omop.config"]
+omop_semantics = "omop_semantics.config:OmopSemanticsConfig"
 
 [build-system]
 requires = ["hatchling", "hatch-vcs"]
