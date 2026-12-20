@@ -84,38 +84,19 @@ The shipped value sets are defined in `instances/valuesets.yaml`. Current top-le
 | `visits` | Visit modalities |
 | `observations` | Demography and SACT concepts, the family-history observation concept, and yes/no answers |
 
-## Source types and MOSAIQ delivered dose
+## Value set conventions
 
-Use `runtime.types.source_types.standard_algorithm` (32880) for the
-extract-derived MOSAIQ delivered-dose measurement. The dose amount uses
-`runtime.treatment_modifiers.numeric_procedure_modifiers.actual_external_beam_dose`,
-a SNOMED Observation observable. The convention links it to a delivery procedure
-through `runtime.modifiers.modifier_fields.procedure_occurrence_id` and records the
-amount using the cGy member of `runtime.measurements_numeric.radiation_dose_units`.
+All concept IDs in the shipped value sets and registry instances are standard OMOP concepts.
 
-`omop_semantics.runtime.mosaiq.RT_DOSE_FIELD_SUM_MAPPING_CONTEXT` identifies
-reviewed `region_site.modality` rows in `custom_vocabulary_maps`. For approved
-labels, the ETL sums the extract's field contributions within one tracking site,
-site version, treatment date and recorded fraction.
+### Source types
 
-The provenance enum also exposes `ehr` (32817) and `standard_algorithm_from_ehr`
-(32882). Every source type is a standard Type Concept. The non-standard
-`derived_value`, `ehr_defined`, `ehr_derived` and `rt_care_plan` members have
-been removed: use `standard_algorithm`, `ehr` or `standard_algorithm_from_ehr`.
+`runtime.types.source_types` contains standard Type Concepts, which record the provenance of a CDM record. Records taken from the electronic health record use `ehr` or a more specific EHR member. Records derived by a defined algorithm use `standard_algorithm`, or `standard_algorithm_from_ehr` where the inputs are EHR records.
 
-## Standard visits and specialties
+### Visit modalities and provider specialties
 
-`runtime.visits.visit_modalities.telehealth` uses the standard Telehealth
-concept (722455). During a MOSAIQ cutover, migrate historical records using
-CMS place-of-service concept 5083 before running the updated visit and
-care-site writers. Their generated identities include the modality ID.
+`runtime.visits.visit_modalities.telehealth` is the standard Visit concept Telehealth.
 
-`runtime.cancer_procedures.encounter_provider_specialty` and the specialty
-registry use standard Provider concepts only. Each member's ID changed from
-the earlier non-standard SNOMED concept, so records loaded with the old IDs
-need remapping. `geneticist` is Clinical Genetics and Genomics (MD) (32412),
-`medical_doctor` is Physician (32577), and `dietetitian` is now spelled
-`dietitian`.
+`runtime.cancer_procedures.encounter_provider_specialty` and the provider specialty registry contain standard Provider concepts. `geneticist` is Clinical Genetics and Genomics (MD), and `medical_doctor` is Physician.
 
 ## Loading your own value sets
 

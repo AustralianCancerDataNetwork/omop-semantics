@@ -5,7 +5,6 @@ import warnings
 import pytest
 
 from omop_semantics.runtime.default_valuesets import enumerators, runtime
-from omop_semantics.runtime.mosaiq import RT_DOSE_FIELD_SUM_MAPPING_CONTEXT
 from omop_semantics.runtime.value_sets import (
     compile_valuesets,
     index_semantic_units,
@@ -268,7 +267,6 @@ def test_sact_drug_classification_exposes_inclusion_and_exclusion_anchors() -> N
 
 
 def test_radiotherapy_dose_uses_exact_observable_and_absorbed_dose_concepts() -> None:
-    assert RT_DOSE_FIELD_SUM_MAPPING_CONTEXT == "rt_dose_field_sum"
     assert runtime.modifiers.modifier_fields.procedure_occurrence_id == 1147082
     modifier = runtime.treatment_modifiers.numeric_procedure_modifiers
     units = runtime.measurements_numeric.radiation_dose_units
