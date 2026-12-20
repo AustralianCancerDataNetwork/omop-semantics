@@ -8,7 +8,7 @@ Use `runtime.default_valuesets` when you need stable named concept ids in downst
 from omop_semantics.runtime.default_valuesets import runtime
 
 condition_episodes["episode_concept_id"] = runtime.types.disease_episode_types.episode_of_care
-condition_episodes["episode_type_concept_id"] = runtime.types.source_types.ehr_defined
+condition_episodes["episode_type_concept_id"] = runtime.types.source_types.ehr
 ```
 
 The `runtime` object is a read-only namespace. Top-level attributes correspond to named value sets (`runtime.genomic`, `runtime.staging`, `runtime.types`, etc.). Within each, semantic units are accessible by name, and their members by label.

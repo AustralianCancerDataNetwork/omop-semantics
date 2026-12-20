@@ -79,10 +79,43 @@ The shipped value sets are defined in `instances/valuesets.yaml`. Current top-le
 | `nlp` | Document type, encoding, and language |
 | `cancer_procedures` | Consult types, provider specialties, governed radiotherapy, cancer-indicating surgery, diagnostic/staging procedures, and location |
 | `sact` | SACT drug inclusion and exclusion anchors |
-| `measurements_numeric` | Body size units and measurements, lab values, smoking, PROMs, performance status |
+| `measurements_numeric` | Body size units and measurements, radiation dose units, lab values, smoking, PROMs, performance status |
 | `staging` | T, N, M, and group stage concepts plus stage edition |
 | `visits` | Visit modalities |
 | `observations` | Demography and SACT concepts, the family-history observation concept, and yes/no answers |
+
+## Source types and MOSAIQ delivered dose
+
+Use `runtime.types.source_types.standard_algorithm` (32880) for the
+extract-derived MOSAIQ delivered-dose measurement. The dose amount uses
+`runtime.treatment_modifiers.numeric_procedure_modifiers.actual_external_beam_dose`,
+a SNOMED Observation observable. The convention links it to a delivery procedure
+through `runtime.modifiers.modifier_fields.procedure_occurrence_id` and records the
+amount using the cGy member of `runtime.measurements_numeric.radiation_dose_units`.
+
+`omop_semantics.runtime.mosaiq.RT_DOSE_FIELD_SUM_MAPPING_CONTEXT` identifies
+reviewed `region_site.modality` rows in `custom_vocabulary_maps`. For approved
+labels, the ETL sums the extract's field contributions within one tracking site,
+site version, treatment date and recorded fraction.
+
+The provenance enum also exposes `ehr` (32817) and `standard_algorithm_from_ehr`
+(32882). Every source type is a standard Type Concept. The non-standard
+`derived_value`, `ehr_defined`, `ehr_derived` and `rt_care_plan` members have
+been removed: use `standard_algorithm`, `ehr` or `standard_algorithm_from_ehr`.
+
+## Standard visits and specialties
+
+`runtime.visits.visit_modalities.telehealth` uses the standard Telehealth
+concept (722455). During a MOSAIQ cutover, migrate historical records using
+CMS place-of-service concept 5083 before running the updated visit and
+care-site writers. Their generated identities include the modality ID.
+
+`runtime.cancer_procedures.encounter_provider_specialty` and the specialty
+registry use standard Provider concepts only. Each member's ID changed from
+the earlier non-standard SNOMED concept, so records loaded with the old IDs
+need remapping. `geneticist` is Clinical Genetics and Genomics (MD) (32412),
+`medical_doctor` is Physician (32577), and `dietetitian` is now spelled
+`dietitian`.
 
 ## Loading your own value sets
 
