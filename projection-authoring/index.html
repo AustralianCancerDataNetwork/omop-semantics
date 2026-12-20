@@ -16,7 +16,7 @@
         <link rel="prev" href="../projection-examples/">
       
       
-        <link rel="next" href="../usage/tui/">
+        <link rel="next" href="../usage/concept-audit/">
       
       
         
@@ -693,33 +693,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../usage/tui/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    TUI Explorer
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../usage/concept-audit/" class="md-nav__link">
         
   
@@ -728,33 +701,6 @@
     
   
     Concept Audit
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../visualization/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Visualization
   
 
     
@@ -1594,7 +1540,13 @@
 <span class="w">  </span><span class="nt">event_date_not_after</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">context</span><span class="p">:</span><span class="w"> </span><span class="nv">milestone_form_date</span><span class="p p-Indicator">}</span>
 </code></pre></div>
 <p>List unknown codes under the component they belong to. Blank values and declared codes make that component missing. A missing year always advances to the next source. With a known year, <code>month: december_31</code> estimates an unknown month as December 31 and records any supplied day it drops. With a known month, <code>day: last_day_of_month</code> estimates an unknown day as the last day of that month. A missing part without an applicable estimate advances to the next source.</p>
-<p>The optional <code>event_date_not_after</code> is an inclusive bound on the selected date. An estimate above the bound is clamped only if the bound is on or after the earliest date allowed by the known parts. That is January 1 when the month is unknown, or the first day of the known month when only the day is unknown. An earlier bound makes the result <code>invalid</code>, as does an exact date above the bound. A configured bound must be supplied as a complete date. For each emitted row with an estimate, <code>ProjectionResult.estimated_dates</code> records the zero-based source index, known and imputed parts, matched unknown codes, any dropped day, and the original and final estimated dates. Both dates are serialized as ISO strings by <code>to_dict()</code>.</p>
+<p>The optional <code>event_date_not_after</code> is an inclusive upper bound on the selected date, and must be supplied as a complete date:</p>
+<ul>
+<li>An estimated date above the bound is pulled back to the bound. For example, a death known only as "2024" is estimated as 2024-12-31, and a bound of 2024-06-30 moves it to 2024-06-30.</li>
+<li>A bound earlier than the known parts allow (before January 1 when the month is unknown, or before the first of the month when only the day is unknown) makes the result <code>invalid</code>.</li>
+<li>An exact date above the bound makes the result <code>invalid</code>.</li>
+</ul>
+<p>Each row built from an estimate has an entry in <code>ProjectionResult.estimated_dates</code>: which date source was used, the known and imputed parts, and the estimate before and after the bound was applied.</p>
 <p>Visit and care-site inputs are positive integer IDs, and each needs the matching column in the profile.</p>
 <h2 id="constraints">Constraints<a class="headerlink" href="#constraints" title="Permanent link">&para;</a></h2>
 <p>The <code>constraints</code> list checks the row's main concept. These checks are recorded with <code>origin: shape</code>.</p>
@@ -1639,15 +1591,56 @@
 </tr>
 </tbody>
 </table>
-<p>Checks that need the vocabulary use a <code>VocabularyOracle</code> passed to the runtime:</p>
-<div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">VocabularyOracle</span><span class="p">(</span><span class="n">Protocol</span><span class="p">):</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">is_descendant</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">concept_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">ancestor_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span> <span class="o">...</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">is_standard</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">concept_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span> <span class="o">...</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">domain_of</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">concept_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">reverse_relationship_concept_id</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">concept_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">domain_concept_id</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">domain_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">closed_answer_concept_ids</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">question_concept_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ClosedAnswerList</span><span class="p">:</span> <span class="o">...</span>
+<p>Checks that need the vocabulary use a <code>VocabularyOracle</code> passed to the runtime
+(<code>omop_semantics.projection.oracle</code>). It asks six questions, and each method's
+docstring states what a correct answer is:</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Correct answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>is_descendant(concept_id, ancestor_id)</code></td>
+<td>a <code>concept_ancestor</code> row with that ancestor and descendant exists, including the self row of a standard or classification concept (the <a href="../valuesets/#concept-set-contract">concept-set contract</a>)</td>
+</tr>
+<tr>
+<td><code>is_standard(concept_id)</code></td>
+<td><code>standard_concept = 'S'</code> and valid</td>
+</tr>
+<tr>
+<td><code>domain_of(concept_id)</code></td>
+<td>its <code>domain_id</code>; <code>None</code> if unknown or invalid</td>
+</tr>
+<tr>
+<td><code>reverse_relationship_concept_id(concept_id)</code></td>
+<td>the reverse relationship's concept ID; <code>None</code> if not a relationship concept</td>
+</tr>
+<tr>
+<td><code>domain_concept_id(domain_id)</code></td>
+<td>the domain's concept ID; <code>None</code> if there is no such domain</td>
+</tr>
+<tr>
+<td><code>closed_answer_concept_ids(question_concept_id)</code></td>
+<td>targets of valid <code>Has Answer</code> rows; <code>None</code> if there are none (never an empty set); <code>CheckStatus.deferred</code> if the vocabulary could not be read</td>
+</tr>
+</tbody>
+</table>
+<p>omop-alchemy provides one for an OMOP database (<code>omop_alchemy.toolkit.core.concepts.AlchemyVocabularyOracle</code>,
+with the <code>semantics</code> extra). If you write your own, test it with
+<code>check_vocabulary_oracle</code>, which returns every rule it breaks:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">omop_semantics.projection</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_vocabulary_oracle</span>
+
+<span class="k">assert</span> <span class="n">check_vocabulary_oracle</span><span class="p">(</span><span class="n">my_oracle</span><span class="p">,</span> <span class="n">shapes</span><span class="o">=</span><span class="n">shape_runtime</span><span class="p">)</span> <span class="o">==</span> <span class="p">()</span>
 </code></pre></div>
+<p>The concepts it asks about come from omop-semantics content: the shipped
+registry's anchors and exact members, and the relationship concepts of the
+<code>fact_relationship</code> links in the shapes you pass. So it runs against any full
+OMOP vocabulary; pass <code>concept_ids=</code> for a vocabulary that holds only some
+concepts. The runtime caches every answer, so an oracle can answer one concept
+at a time.</p>
 <p>Without an oracle, checks that the registry alone can answer still run. For example, a concept that is itself an anchor passes <code>descendants</code>. Other checks are reported as <code>deferred</code> and do not count as passed. A failed check makes the result <code>invalid</code>.</p>
 <h3 id="closed-answer-lists">Closed answer lists<a class="headerlink" href="#closed-answer-lists" title="Permanent link">&para;</a></h3>
 <p>Use <code>check_answer_list: true</code> on a <code>coded</code> or <code>ordinal</code> value when the row's main concept represents a question. Projection checks the final answer concept in <code>value_as_concept_id</code> after any source code mapping.</p>
@@ -1664,7 +1657,7 @@
 <p>The result records this as an <code>answer_list</code> check with <code>origin: shape</code>. Its <code>concept_id</code> is the answer ID and its <code>reference</code> contains the question ID as text.</p>
 <h3 id="cdm-column-domains">CDM column domains<a class="headerlink" href="#cdm-column-domains" title="Permanent link">&para;</a></h3>
 <p>Projection also checks every emitted concept column that has an <code>fkDomain</code> in the OMOP CDM 5.4.3 field specification. The row's CDM table and column determine the domain. For example, <code>measurement.unit_concept_id</code> requires a standard Unit concept, and <code>condition_occurrence.condition_status_concept_id</code> requires a standard Condition Status concept. A column with a blank or <code>NA</code> domain has no CDM domain rule.</p>
-<p>The first binding check for a shape validates its static candidates, including fixed concepts, mapped concepts and unit policy references. The runtime caches that outcome. Each binding check also validates fixed inputs against the columns they supply. A known failure is an <code>invalid_column_concept</code> binding issue before projection reads the record. The runtime caches each concept's domain and standardness across these checks and projection.</p>
+<p>Binding checks apply the same rules to concepts known before any record is read: fixed concepts, mapped concepts and unit references. A failure there is an <code>invalid_column_concept</code> binding issue.</p>
 <p>When emitting a row or link, projection checks the covered columns regardless of how their values were supplied. The supplied unit is checked before conversion, and the written unit is checked if conversion changes it. Results record these checks with <code>origin: cdm</code>. Concept <code>0</code> passes the CDM check without consulting the oracle. Without an oracle, nonzero concepts are reported as <code>deferred</code>. A failed CDM check makes the result <code>invalid</code> and withholds the affected row.</p>
 <h2 id="links">Links<a class="headerlink" href="#links" title="Permanent link">&para;</a></h2>
 <p>Use event fields for relationships the core CDM models directly, such as a measurement that describes a condition. Use <code>fact_relationship</code> for relationships such as one condition being due to another.</p>

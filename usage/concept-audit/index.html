@@ -13,10 +13,10 @@
         <link rel="canonical" href="https://AustralianCancerDataNetwork.github.io/omop-semantics/usage/concept-audit/">
       
       
-        <link rel="prev" href="../tui/">
+        <link rel="prev" href="../../projection-authoring/">
       
       
-        <link rel="next" href="../../visualization/">
+        <link rel="next" href="../../data-model/">
       
       
         
@@ -422,33 +422,6 @@
       
   
   
-  
-  
-    <li class="md-nav__item">
-      <a href="../tui/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    TUI Explorer
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
     
   
   
@@ -512,10 +485,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#installation" class="md-nav__link">
+  <a href="#running-it" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Installation
+        Running it
       
     </span>
   </a>
@@ -544,48 +517,10 @@
   
 </li>
       
-        <li class="md-nav__item">
-  <a href="#programmatic-use" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Programmatic use
-      
-    </span>
-  </a>
-  
-</li>
-      
     </ul>
   
 </nav>
       
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../visualization/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Visualization
-  
-
-    
-  </span>
-  
-  
-
-      </a>
     </li>
   
 
@@ -806,10 +741,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#installation" class="md-nav__link">
+  <a href="#running-it" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Installation
+        Running it
       
     </span>
   </a>
@@ -832,17 +767,6 @@
     <span class="md-ellipsis">
       
         Audit results
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#programmatic-use" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Programmatic use
       
     </span>
   </a>
@@ -878,26 +802,20 @@
 
 
 <h1 id="concept-audit">Concept audit<a class="headerlink" href="#concept-audit" title="Permanent link">&para;</a></h1>
-<p>The <code>omop-semantics audit-concepts</code> command checks the concept IDs distributed with the package against a local OMOP vocabulary, identifying missing, deprecated, replaced and non-standard concepts.</p>
+<p>The concept audit checks the concept IDs distributed with omop-semantics against a local OMOP vocabulary, identifying missing, deprecated, replaced and non-standard concepts.</p>
 <p>Vocabulary coverage and concept validity depend on the release date and vocabulary selection of each Athena download. As built vocabularies cannot be redistributed, the audit is performed against the local installation.</p>
-<p>The audit is read-only. It returns exit code 0 whenever the vocabulary tables can be read, irrespective of its findings, because applications may depend on only a subset of the bundled value sets. It returns exit code 2 only when the vocabulary cannot be reached.</p>
-<h2 id="installation">Installation<a class="headerlink" href="#installation" title="Permanent link">&para;</a></h2>
-<p>The audit uses <code>oa-configurator</code> for database connectivity, available as an optional dependency.</p>
-<div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">&#39;omop-semantics[audit]&#39;</span>
+<p>The audit is read-only. It exits 0 whenever it can read the vocabulary, even when it reports findings, since most applications use only some of the bundled value sets. It exits 2 when the vocabulary cannot be reached.</p>
+<h2 id="running-it">Running it<a class="headerlink" href="#running-it" title="Permanent link">&para;</a></h2>
+<p>The audit is a repository script, <code>scripts/audit_concepts.py</code>, not part of the installed package. It reads the vocabulary through <a href="https://github.com/AustralianCancerDataNetwork/omop-alchemy">omop-alchemy</a>, which itself depends on omop-semantics, so the script's dependencies live in the repository's <code>audit</code> dependency group.</p>
+<p>From an omop-semantics checkout:</p>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>--group<span class="w"> </span>audit<span class="w"> </span>scripts/audit_concepts.py
 </code></pre></div>
-<p>Install the appropriate database driver if required:</p>
-<div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">&#39;oa-configurator[postgres]&#39;</span>
-<span class="c1"># or</span>
-pip<span class="w"> </span>install<span class="w"> </span><span class="s1">&#39;oa-configurator[duckdb]&#39;</span>
-</code></pre></div>
+<p>The <code>audit</code> group installs omop-alchemy with the PostgreSQL and DuckDB drivers. It audits the omop-semantics in the checkout.</p>
 <h2 id="database-configuration">Database configuration<a class="headerlink" href="#database-configuration" title="Permanent link">&para;</a></h2>
-<p>By default, the audit uses the stack configuration's <code>cdm_db</code> database entry, into which omop-alchemy loads the vocabulary. To use a different default, set <code>cdm_db</code> under <code>[tools.omop_semantics]</code>. This supports vocabularies stored alongside the CDM or in a separate database or schema.</p>
-<div class="highlight"><pre><span></span><code>omop-semantics<span class="w"> </span>audit-concepts
-</code></pre></div>
+<p>The audit uses omop-alchemy's stack-config database, <code>cdm_db</code> under <code>[tools.omop_alchemy]</code>, which is where omop-alchemy loads the vocabulary. Vocabularies stored alongside the CDM or in a separate database or schema are both supported. Set it up with <code>omop-config configure omop_alchemy</code> if you have not already.</p>
 <p>To select a different database entry:</p>
-<div class="highlight"><pre><span></span><code>omop-semantics<span class="w"> </span>audit-concepts<span class="w"> </span>--database<span class="w"> </span>other
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>--group<span class="w"> </span>audit<span class="w"> </span>scripts/audit_concepts.py<span class="w"> </span>--database<span class="w"> </span>other
 </code></pre></div>
-<p>Without a stack configuration, set <code>ENGINE_CDM</code> or <code>ENGINE</code> to a SQLAlchemy connection URL. The vocabulary tables must be accessible in the default schema.</p>
 <h2 id="audit-results">Audit results<a class="headerlink" href="#audit-results" title="Permanent link">&para;</a></h2>
 <p>The report assigns a status to each runtime value set (<code>runtime.&lt;name&gt;</code>) and registry instance file, based on the most severe finding among its constituent concepts.</p>
 <table>
@@ -954,25 +872,6 @@ pip<span class="w"> </span>install<span class="w"> </span><span class="s1">&#39;
 </tbody>
 </table>
 <p>Review <code>DRIFT</code> and <code>MISSING</code> findings for value sets used by the application. Missing vocabulary coverage can be addressed locally. Where bundled concept references require updating, raise an issue with the relevant audit findings and suggested replacement concepts.</p>
-<h2 id="programmatic-use">Programmatic use<a class="headerlink" href="#programmatic-use" title="Permanent link">&para;</a></h2>
-<p>Concept collection, classification and report rendering are available without the optional database dependencies. The audit accepts any lookup implementation conforming to the <code>ConceptLookup</code> protocol, which defines <code>concepts()</code>, <code>replacements()</code> and <code>vocabulary_version()</code>.</p>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">omop_semantics.audit</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-    <span class="n">build_report</span><span class="p">,</span>
-    <span class="n">collect_concept_refs</span><span class="p">,</span>
-    <span class="n">render_text</span><span class="p">,</span>
-    <span class="n">runtime_concept_ids</span><span class="p">,</span>
-<span class="p">)</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">omop_semantics.runtime.default_valuesets</span><span class="w"> </span><span class="kn">import</span> <span class="n">runtime</span>
-
-<span class="n">report</span> <span class="o">=</span> <span class="n">build_report</span><span class="p">(</span>
-    <span class="n">collect_concept_refs</span><span class="p">(),</span>
-    <span class="n">my_lookup</span><span class="p">,</span>
-    <span class="n">value_sets</span><span class="o">=</span><span class="n">runtime_concept_ids</span><span class="p">(</span><span class="n">runtime</span><span class="p">),</span>
-    <span class="n">source</span><span class="o">=</span><span class="s2">&quot;my vocabulary&quot;</span><span class="p">,</span>
-<span class="p">)</span>
-
-<span class="nb">print</span><span class="p">(</span><span class="n">render_text</span><span class="p">(</span><span class="n">report</span><span class="p">))</span>
-</code></pre></div>
 
 
 

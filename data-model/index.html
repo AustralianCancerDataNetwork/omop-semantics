@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://AustralianCancerDataNetwork.github.io/omop-semantics/data-model/">
       
       
-        <link rel="prev" href="../visualization/">
+        <link rel="prev" href="../usage/concept-audit/">
       
       
         <link rel="next" href="../schema-and-instances/">
@@ -425,33 +425,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../usage/tui/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    TUI Explorer
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../usage/concept-audit/" class="md-nav__link">
         
   
@@ -460,33 +433,6 @@
     
   
     Concept Audit
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../visualization/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Visualization
   
 
     
@@ -577,10 +523,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#governed-semantic-units" class="md-nav__link">
+  <a href="#semantic-units" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Governed semantic units
+        Semantic units
       
     </span>
   </a>
@@ -610,30 +556,13 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#output-definitions" class="md-nav__link">
+  <a href="#projection" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Output definitions
+        Projection
       
     </span>
   </a>
-  
-    <nav class="md-nav" aria-label="Output definitions">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#cross-field-derivation-and-row-suppression" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Cross-field derivation and row suppression
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
@@ -653,17 +582,6 @@
     <span class="md-ellipsis">
       
         Registry organisation
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#naming-disambiguation" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Naming disambiguation
       
     </span>
   </a>
@@ -889,10 +807,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#governed-semantic-units" class="md-nav__link">
+  <a href="#semantic-units" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Governed semantic units
+        Semantic units
       
     </span>
   </a>
@@ -922,30 +840,13 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#output-definitions" class="md-nav__link">
+  <a href="#projection" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Output definitions
+        Projection
       
     </span>
   </a>
-  
-    <nav class="md-nav" aria-label="Output definitions">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#cross-field-derivation-and-row-suppression" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Cross-field derivation and row suppression
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
@@ -965,17 +866,6 @@
     <span class="md-ellipsis">
       
         Registry organisation
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#naming-disambiguation" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Naming disambiguation
       
     </span>
   </a>
@@ -1034,19 +924,8 @@ An explicitly listed, static set of concepts. Use this for short, stable lists t
 <p><strong><code>OmopValueSet</code></strong><br />
 A composite of the above. Use this when a template slot accepts concepts from multiple groups or enums — for example, a staging template whose entity could be T-stage, N-stage, or group-stage concepts.</p>
 <p>At runtime, all four resolve to <code>set[int]</code> via <code>OmopSemanticResolver.resolve()</code>.</p>
-<h2 id="governed-semantic-units">Governed semantic units<a class="headerlink" href="#governed-semantic-units" title="Permanent link">&para;</a></h2>
-<p>The value-set runtime uses <code>RuntimeSemanticUnit</code> as the composition boundary for
-concept sets whose members have different matching semantics. A governed unit
-can contain at most one <code>OmopGroup</code>, plus exact <code>OmopEnum</code> or <code>OmopConcept</code>
-members. Its intended membership is:</p>
-<div class="highlight"><pre><span></span><code>(descendants(parent anchors) − descendants(excluded parent anchors))
-∪ exact members
-</code></pre></div>
-<p>The runtime remains database-free and publishes these roles separately through
-<code>.parent_ids</code>, <code>.excluded_parent_ids</code>, and <code>.exact_ids</code>. Downstream consumers
-perform descendant expansion and set evaluation against their vocabulary.</p>
-<p><code>OmopSemanticResolver</code> continues to resolve semantic primitives, not composed
-<code>RuntimeSemanticUnit</code> values. Use the value-set runtime for governed composition.</p>
+<h2 id="semantic-units">Semantic units<a class="headerlink" href="#semantic-units" title="Permanent link">&para;</a></h2>
+<p>A <strong>semantic unit</strong> is a named concept set published by the value-set runtime, such as <code>runtime.staging.t_stage_concepts</code>. It combines at most one <code>OmopGroup</code> with any number of exact <code>OmopEnum</code> or <code>OmopConcept</code> members, and exposes them as <code>.parent_ids</code>, <code>.excluded_parent_ids</code> and <code>.exact_ids</code>. The <a href="../valuesets/#concept-set-contract">concept-set contract</a> defines which concepts a unit denotes. Expanding descendants is left to the consumer's vocabulary.</p>
 <h2 id="templates">Templates<a class="headerlink" href="#templates" title="Permanent link">&para;</a></h2>
 <p>A <strong>template</strong> binds a semantic primitive to a CDM row shape. It has:</p>
 <ul>
@@ -1073,64 +952,13 @@ perform descendant expansion and set evaluation against their vocabulary.</p>
 </ul>
 <p>Shipped profiles include <code>observation_simple</code>, <code>observation_coded</code>, <code>observation_string</code>, <code>observation_numeric</code>, <code>observation_numeric_with_unit</code>, <code>observation_with_qualifier</code>, <code>measurement_numeric</code>, <code>measurement_numeric_with_unit</code>, <code>measurement_numeric_with_operator</code>, <code>measurement_coded</code>, <code>measurement_simple</code>, <code>procedure_simple</code>, <code>procedure_with_inline_modifier</code>, <code>condition_simple</code>, <code>condition_with_status</code>, <code>drug_exposure_simple</code>, <code>drug_exposure_dose</code>, <code>drug_exposure_with_quantity_and_days_supply</code>, <code>drug_exposure_with_route</code>, <code>device_simple</code>, <code>visit_simple</code>, <code>death_simple</code>, <code>specimen_simple</code>, and <code>specimen_with_site_status_quantity</code>.</p>
 <p>A profile is structural. A template gives it semantic meaning.</p>
-<h2 id="output-definitions">Output definitions<a class="headerlink" href="#output-definitions" title="Permanent link">&para;</a></h2>
-<p>An <strong>output definition</strong> sits above profiles and templates. It does not replace either:</p>
-<ul>
-<li>profiles still describe valid CDM row shapes</li>
-<li>templates still describe semantic admissibility for grounded concepts</li>
-<li>output definitions describe how one deterministic semantic result becomes one or more projected rows and links</li>
-</ul>
-<p>The current implementation slice provides this as a programmatic runtime surface:</p>
-<ul>
-<li><code>OutputDefinition</code></li>
-<li><code>OutputRowProjection</code></li>
-<li><code>OutputLinkRule</code></li>
-<li><code>OutputDefinitionRuntime</code></li>
-</ul>
-<p>This is intentionally additive and runtime-only for now. A dedicated schema-backed YAML authoring surface can be added later once the execution model is stable.</p>
-<p>Use the <a href="../visualization/">Visualization</a> runtime helpers to inspect what a compiled definition produces for one input and why rows were kept, suppressed, or left unresolved.</p>
-<h3 id="cross-field-derivation-and-row-suppression">Cross-field derivation and row suppression<a class="headerlink" href="#cross-field-derivation-and-row-suppression" title="Permanent link">&para;</a></h3>
-<p>Most of the time a row's fields come from <code>field_bindings</code> — context reachable from
-the same grounded fact the row represents. Two situations don't fit that:</p>
-<p><strong><code>DerivationRule</code></strong> populates a row's slot from a <em>different</em> source field than
-the one that grounded the row — the canonical case is a diagnosis paired with a
-separately-collected role/status field (Primary/Contributing/Non-contributing).
-The raw code is looked up in <code>code_map</code> to get a concept id; codes in
-<code>suppress_codes</code> drop the row entirely instead.</p>
-<p><strong><code>SpecialValuePolicy</code></strong> suppresses a row based on its <em>own</em> source value, with no
-second field involved — a "meets criteria for X" Yes/No field is the canonical
-case, where the negative answer means nothing should be written.</p>
-<p>Both report through <code>ProjectedOutputBundle.suppressed_rows</code> rather than silently
-omitting the row: suppression is a deterministic outcome, not a lost fact.</p>
+<h2 id="projection">Projection<a class="headerlink" href="#projection" title="Permanent link">&para;</a></h2>
+<p>Turning a grounded semantic result into CDM rows and links is the job of <a href="../projection/">semantic projection</a> (<code>omop_semantics.projection</code>), which builds on these profiles. </p>
 <h2 id="profile-groups">Profile groups<a class="headerlink" href="#profile-groups" title="Permanent link">&para;</a></h2>
 <p>A <strong>profile group</strong> is a named family of admissible profiles. For example, <code>ObservationProfiles</code> groups <code>observation_simple</code>, <code>observation_coded</code>, and <code>observation_string</code>. Profile groups are used for documentation and routing logic — they describe which shapes are valid within a broad CDM family.</p>
 <h2 id="registry-organisation">Registry organisation<a class="headerlink" href="#registry-organisation" title="Permanent link">&para;</a></h2>
 <p><strong><code>RegistryGroup</code></strong> is an organisational container for templates within a registry file. It has a name, a role, and a list of templates. Registry groups exist for readability and navigation; they carry no semantic meaning.</p>
 <p><strong><code>RegistryFragment</code></strong> is the top-level structure of a registry YAML file. It contains a list of <code>RegistryGroup</code> instances. Multiple fragments can be merged at load time.</p>
-<h2 id="naming-disambiguation">Naming disambiguation<a class="headerlink" href="#naming-disambiguation" title="Permanent link">&para;</a></h2>
-<p>Three things in the codebase are called "group" and they are not the same:</p>
-<table>
-<thead>
-<tr>
-<th>Name</th>
-<th>What it is</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>OmopGroup</code></td>
-<td>A semantic set of OMOP concepts defined by ancestry anchors</td>
-</tr>
-<tr>
-<td><code>RegistryGroup</code></td>
-<td>An organisational grouping of templates in a registry file</td>
-</tr>
-<tr>
-<td>Profile group</td>
-<td>A named family of admissible CDM profiles</td>
-</tr>
-</tbody>
-</table>
 <h2 id="anchor-ids-versus-descendant-expansion">Anchor ids versus descendant expansion<a class="headerlink" href="#anchor-ids-versus-descendant-expansion" title="Permanent link">&para;</a></h2>
 <p>The runtime resolves <code>OmopGroup</code> to its <code>parent_concepts</code> anchor ids — not to a database-expanded descendant set. This is intentional: the library is portable and requires no live vocabulary connection.</p>
 <p>If your downstream logic needs the full descendant set, use the anchor ids from <code>entity_concept_ids</code> as the input to a vocabulary query in your database layer.</p>

@@ -425,33 +425,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../usage/tui/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    TUI Explorer
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../usage/concept-audit/" class="md-nav__link">
         
   
@@ -460,33 +433,6 @@
     
   
     Concept Audit
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../visualization/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Visualization
   
 
     
@@ -790,10 +736,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#portability" class="md-nav__link">
+  <a href="#notebook-rendering" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Portability
+        Notebook rendering
       
     </span>
   </a>
@@ -1005,10 +951,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#portability" class="md-nav__link">
+  <a href="#notebook-rendering" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Portability
+        Notebook rendering
       
     </span>
   </a>
@@ -1049,6 +995,10 @@
 ├── __init__.py              # Package root: UNKNOWN, path helpers
 ├── unknowns.py              # Loader for the behavioural fallback catalogue
 ├── base.py                  # ConceptEnum base class
+├── links.py                 # CDM event-field link mechanisms
+├── profiles.py              # CDM profile runtime and row fragments
+├── cdm_domains.py           # Concept-column domain rules from the CDM 5.4 spec
+├── projection/              # Semantic projection: shapes, bindings, results
 ├── utils/
 │   └── paths.py             # BASE_DIR, SCHEMA_DIR, INSTANCE_DIR
 ├── runtime/
@@ -1085,9 +1035,10 @@
   └── RuntimeValueSet     ← runtime.staging
         └── RuntimeSemanticUnit   ← runtime.staging.t_stage_concepts
               ├── RuntimeEnum     ← wraps OmopEnum
-              └── RuntimeGroup    ← wraps OmopGroup
+              ├── RuntimeGroup    ← wraps OmopGroup
+              └── OmopConcept     ← exact singleton
 </code></pre></div>
-<p>Attribute access at any level falls through to the underlying concept ids: <code>runtime.staging.t3</code> and <code>runtime.staging.t_stage_concepts.t3</code> both work. <code>__dir__</code> is implemented on all levels to support tab-completion.</p>
+<p>Access is scoped to each level: <code>runtime.staging.t_stage_concepts.t3</code> returns a concept id, but <code>runtime.staging.t3</code> raises <code>AttributeError</code>. <code>RuntimeValueSet</code> and <code>RuntimeSemanticUnit</code> implement <code>__dir__</code>, so tab-completion lists the names available at each level. See <a href="../valuesets/#object-hierarchy">Value Sets</a>.</p>
 <h3 id="templateprofile-runtime">Template/profile runtime<a class="headerlink" href="#templateprofile-runtime" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">omop_semantics.runtime</span><span class="w"> </span><span class="kn">import</span> <span class="n">OmopSemanticEngine</span>
 </code></pre></div>
@@ -1114,7 +1065,7 @@
 <li>Loads any <code>profile_paths</code> files as raw symbol dictionaries (no schema validation) and stores them in <code>SemanticProfileRuntime</code>.</li>
 </ol>
 <h2 id="compilation-and-caching">Compilation and caching<a class="headerlink" href="#compilation-and-caching" title="Permanent link">&para;</a></h2>
-<p><code>OmopRegistryRuntime</code> compiles templates lazily on first access. The compiled index (<code>_compiled_by_name</code> and <code>_compiled_by_role</code>) is computed once and cached. Subsequent calls to <code>get()</code>, <code>by_role()</code>, <code>compile_all()</code>, and similar methods use the cache.</p>
+<p><code>OmopRegistryRuntime</code> compiles templates on first access and caches the result, so later calls to <code>get()</code>, <code>by_role()</code>, <code>compile_all()</code> and similar methods reuse it.</p>
 <p>To compile explicitly:</p>
 <div class="highlight"><pre><span></span><code><span class="n">engine</span><span class="o">.</span><span class="n">registry_runtime</span><span class="o">.</span><span class="n">compile_index</span><span class="p">()</span>
 </code></pre></div>
@@ -1134,14 +1085,10 @@
 </code></pre></div>
 <p>The merged result flattens both registries into a single group. Original group structure is not preserved.</p>
 <h2 id="cli">CLI<a class="headerlink" href="#cli" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code>omop-semantics<span class="w"> </span>gen-models<span class="w">           </span><span class="c1"># regenerate committed Pydantic models</span>
-omop-semantics<span class="w"> </span>gen-models<span class="w"> </span>--check<span class="w">   </span><span class="c1"># exit 1 if models are out of sync</span>
-omop-semantics<span class="w"> </span>gen-models<span class="w"> </span>--out<span class="w"> </span>DIR<span class="w"> </span><span class="c1"># write to a custom directory</span>
-</code></pre></div>
-<p>The generator uses <code>linkml.generators.pydanticgen.PydanticGenerator</code> with options pinned in <code>schema/codegen.py</code>. Run it using the project's own virtual environment to ensure the correct <code>linkml</code> version is used.</p>
-<h2 id="portability">Portability<a class="headerlink" href="#portability" title="Permanent link">&para;</a></h2>
-<p>The library requires no live vocabulary database and performs no descendant expansion at load time. The <code>OmopGroup</code> semantic is: "the set of descendants of these anchor concepts." The anchor ids are stored and returned; expansion is the consumer's responsibility.</p>
-<p>HTML rendering (<code>_repr_html_</code>) is implemented on all major runtime types for notebook use. <code>h()</code> in <code>renderers.py</code> escapes all user-controlled content before inserting it into HTML.</p>
+<p><code>omop-semantics gen-models</code> regenerates the committed Pydantic models from the LinkML schemas (see <a href="../schema-and-instances/#regenerating-the-pydantic-models">Regenerating the Pydantic models</a>). It wraps LinkML's <code>PydanticGenerator</code>, with options pinned in <code>schema/codegen.py</code>.</p>
+<p><code>omop-semantics importmap</code> writes the LinkML import map for the installed schemas (see <a href="../importing-schemas/#linkml-generators">LinkML generators</a>).</p>
+<h2 id="notebook-rendering">Notebook rendering<a class="headerlink" href="#notebook-rendering" title="Permanent link">&para;</a></h2>
+<p>The main runtime types implement <code>_repr_html_</code> for notebook display.</p>
 
 
 

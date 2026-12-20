@@ -423,33 +423,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../usage/tui/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    TUI Explorer
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../usage/concept-audit/" class="md-nav__link">
         
   
@@ -458,33 +431,6 @@
     
   
     Concept Audit
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../visualization/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Visualization
   
 
     
@@ -738,10 +684,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#runtimegroup-singleton-shortcut" class="md-nav__link">
+  <a href="#groups-are-always-groups" class="md-nav__link">
     <span class="md-ellipsis">
       
-        RuntimeGroup singleton shortcut
+        Groups are always groups
       
     </span>
   </a>
@@ -753,6 +699,17 @@
     <span class="md-ellipsis">
       
         Available methods
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#concept-set-contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Concept-set contract
       
     </span>
   </a>
@@ -903,6 +860,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#omop_semantics.runtime.value_sets.RuntimeSemanticUnit.labels" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        labels
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#omop_semantics.runtime.value_sets.RuntimeSemanticUnit.parent_ids" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -929,6 +897,17 @@
     <span class="md-ellipsis">
       
         RuntimeGroup
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#omop_semantics.runtime.value_sets.RuntimeGroup.is_singleton" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        is_singleton
       
     </span>
   </a>
@@ -1037,10 +1016,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#runtimegroup-singleton-shortcut" class="md-nav__link">
+  <a href="#groups-are-always-groups" class="md-nav__link">
     <span class="md-ellipsis">
       
-        RuntimeGroup singleton shortcut
+        Groups are always groups
       
     </span>
   </a>
@@ -1052,6 +1031,17 @@
     <span class="md-ellipsis">
       
         Available methods
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#concept-set-contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Concept-set contract
       
     </span>
   </a>
@@ -1202,6 +1192,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#omop_semantics.runtime.value_sets.RuntimeSemanticUnit.labels" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        labels
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#omop_semantics.runtime.value_sets.RuntimeSemanticUnit.parent_ids" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1228,6 +1229,17 @@
     <span class="md-ellipsis">
       
         RuntimeGroup
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#omop_semantics.runtime.value_sets.RuntimeGroup.is_singleton" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        is_singleton
       
     </span>
   </a>
@@ -1347,11 +1359,16 @@ keeps expansion semantics explicit while publishing one governed concept set:</p
 <span class="n">surgery</span><span class="o">.</span><span class="n">exact_ids</span>            <span class="c1"># concepts matched exactly</span>
 <span class="n">surgery</span><span class="o">.</span><span class="n">excluded_parent_ids</span>  <span class="c1"># anchors whose descendants are excluded</span>
 </code></pre></div>
-<h3 id="runtimegroup-singleton-shortcut"><code>RuntimeGroup</code> singleton shortcut<a class="headerlink" href="#runtimegroup-singleton-shortcut" title="Permanent link">&para;</a></h3>
-<p>A group with exactly one parent concept collapses to a plain <code>int</code> on attribute access. A group with multiple parents returns the <code>RuntimeGroup</code> object. Call <code>.is_singleton</code> to test this explicitly, or retrieve the group through <code>unit.groups[name]</code> when role-specific access is required.</p>
+<h3 id="groups-are-always-groups">Groups are always groups<a class="headerlink" href="#groups-are-always-groups" title="Permanent link">&para;</a></h3>
+<p>Attribute access to a group always returns the <code>RuntimeGroup</code>. </p>
+<p>A group with exactly one parent anchor and no exclusions is a singleton (<code>.is_singleton</code>). For those, <code>int(group)</code> and <code>group.value</code> return the anchor's concept ID. That ID is still an anchor: the group denotes it and all its descendants. Both raise <code>ValueError</code> for groups with several parents or with excluded anchors.</p>
+<div class="highlight"><pre><span></span><code><span class="n">metastatic</span> <span class="o">=</span> <span class="n">runtime</span><span class="o">.</span><span class="n">condition_modifiers</span><span class="o">.</span><span class="n">metastatic_disease_concepts</span>
+<span class="n">group</span> <span class="o">=</span> <span class="n">metastatic</span><span class="o">.</span><span class="n">metastatic_disease_concepts</span>   <span class="c1"># RuntimeGroup</span>
+<span class="nb">int</span><span class="p">(</span><span class="n">group</span><span class="p">)</span>                                       <span class="c1"># 36769180, the anchor</span>
+<span class="n">group</span><span class="o">.</span><span class="n">parent_ids</span>                                 <span class="c1"># {36769180}</span>
+</code></pre></div>
 <h3 id="available-methods">Available methods<a class="headerlink" href="#available-methods" title="Permanent link">&para;</a></h3>
-<p>All labelled-concept types expose label lookup and a sorted <code>.labels</code> list.
-Their set accessors differ intentionally:</p>
+<p>All labelled-concept types expose label lookup and a sorted <code>.labels</code> list. Their set accessors differ:</p>
 <table>
 <thead>
 <tr>
@@ -1393,11 +1410,26 @@ Their set accessors differ intentionally:</p>
 </tr>
 </tbody>
 </table>
-<p><code>RuntimeGroup.ids</code>, <code>RuntimeGroup.mapper()</code>, <code>RuntimeGroup.excluded_ids</code>, and
-<code>RuntimeGroup.excluded_mapper()</code> are deprecated compatibility aliases. Group-backed
-<code>RuntimeSemanticUnit.ids</code> is also deprecated because a flat set cannot preserve
-parent-versus-exact expansion semantics. Enum-only semantic-unit <code>.ids</code> remains supported.</p>
-<p><code>RuntimeSemanticUnit</code> additionally exposes <code>.enums</code>, <code>.groups</code>, and <code>.concepts</code> as dictionaries for direct access to the underlying objects.</p>
+<p>Groups have no flat <code>.ids</code> or <code>.mapper()</code>, because inclusion and exclusion anchors expand differently: pick <code>.parent_ids</code> or <code>.excluded_parent_ids</code>. <code>RuntimeSemanticUnit</code> has no <code>.ids</code> either; use <code>.exact_ids</code>, <code>.parent_ids</code> and <code>.excluded_parent_ids</code>. Only <code>RuntimeEnum</code> has <code>ids</code>, because every member of an enum is exact.</p>
+<p>Attribute lookup on a <code>RuntimeSemanticUnit</code> reaches member <strong>labels</strong> only. To call a member's own methods, go through the unit's <code>.enums</code>, <code>.groups</code> and <code>.concepts</code> dictionaries, for example <code>unit.groups[...]</code>.</p>
+<h3 id="concept-set-contract">Concept-set contract<a class="headerlink" href="#concept-set-contract" title="Permanent link">&para;</a></h3>
+<p>A semantic unit denotes this concept set:</p>
+<div class="highlight"><pre><span></span><code>(descendants(parent_ids) − descendants(excluded_parent_ids)) ∪ exact_ids
+</code></pre></div>
+<p><code>descendants(a)</code> is every <code>descendant_concept_id</code> in the OMOP <code>concept_ancestor</code>
+table whose <code>ancestor_concept_id</code> is <code>a</code>, at any level of separation:</p>
+<div class="highlight"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="n">descendant_concept_id</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">concept_ancestor</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">ancestor_concept_id</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="p">(:</span><span class="n">anchors</span><span class="p">)</span>
+</code></pre></div>
+<ul>
+<li><strong>The anchor is included.</strong> <code>concept_ancestor</code> holds a level-0 row from every standard and classification concept to itself. Value-set anchors are always standard or classification concepts (shipped concept IDs are standard-only), so every anchor is in its own expansion.</li>
+<li><strong>Every stored row counts</strong>, including level-0 rows between different concepts, such as a branded drug under its clinical drug.</li>
+<li><strong>It is <code>concept_ancestor</code>, not a walk of <code>Is a</code>.</strong> <code>concept_ancestor</code> also carries classification hierarchies such as ATC and HemOnc that strict <code>Is a</code> does not, and an exclusion may cross between them (for example <code>runtime.sact.sact_drug_classification</code>). Tools that also traverse non-standard concepts, such as omop-graph's walk mode, answer a different question and are not this contract.</li>
+<li><strong>Exclusions subtract only from descendant expansions.</strong> An exact member always stays, even when an excluded anchor covers it. ATLAS instead applies exclusions after the union: <code>(descendants(parents) ∪ explicit) − descendants(excluded)</code>.</li>
+<li><strong>Exact members are not expanded.</strong> Each is a member because it is listed.</li>
+<li><strong>Mapping is not part of the rule.</strong> Adding concepts that <code>Maps to</code> a member, as ATLAS's "include mapped" does, is a consumer option on top of it.</li>
+</ul>
 <h2 id="what-value-sets-are-available">What value sets are available<a class="headerlink" href="#what-value-sets-are-available" title="Permanent link">&para;</a></h2>
 <p>The shipped value sets are defined in <code>instances/valuesets.yaml</code>. Current top-level names:</p>
 <table>
@@ -1485,24 +1517,7 @@ parent-versus-exact expansion semantics. Enum-only semantic-unit <code>.ids</cod
 <span class="n">value_set_objects</span> <span class="o">=</span> <span class="n">interpolate_valuesets</span><span class="p">(</span><span class="n">value_sets</span><span class="p">,</span> <span class="n">idx</span><span class="p">)</span>
 <span class="n">runtime</span> <span class="o">=</span> <span class="n">compile_valuesets</span><span class="p">(</span><span class="n">value_set_objects</span><span class="p">)</span>
 </code></pre></div>
-<p>Substitute your own YAML file paths to load project-specific value sets or extend the shipped ones.</p>
-<p>Simple semantic-unit entries remain string references. To compose descendant
-anchors with exact members, use a named mapping with typed reference lists:</p>
-<div class="highlight"><pre><span></span><code><span class="nt">valuesets</span><span class="p">:</span>
-<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cancer_procedures</span>
-<span class="w">    </span><span class="nt">semantic_units</span><span class="p">:</span>
-<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cancer_indicating_surgery</span>
-<span class="w">        </span><span class="nt">notes</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Cancer-directed surgery with exact exceptions.</span>
-<span class="w">        </span><span class="nt">named_groups</span><span class="p">:</span>
-<span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cancer_indicating_surgery_parent_concepts</span>
-<span class="w">        </span><span class="nt">named_enumerators</span><span class="p">:</span>
-<span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cancer_indicating_surgery_point_concepts</span>
-</code></pre></div>
-<p>A composite unit may contain at most one group. Its membership is the resolved
-group result union its exact enum and named-concept members. Typed references are
-constituents of the named composite; they do not create additional semantic-unit
-paths in that value set. Access the exact members above through
-<code>runtime.cancer_procedures.cancer_indicating_surgery.exact_ids</code>.</p>
+<p>Substitute your own YAML file paths to load project-specific value sets or extend the shipped ones. To combine a group with exact members in one unit, use a named composite entry: see <a href="../schema-and-instances/#valuesetsyaml"><code>valuesets.yaml</code></a>.</p>
 <h2 id="api-reference">API reference<a class="headerlink" href="#api-reference" title="Permanent link">&para;</a></h2>
 
 
@@ -1723,6 +1738,30 @@ RuntimeSemanticUnit(...)
 
 
 
+<h2 id="omop_semantics.runtime.value_sets.RuntimeSemanticUnit.labels" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">labels</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#omop_semantics.runtime.value_sets.RuntimeSemanticUnit.labels" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">labels</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Every label reachable by flattened attribute lookup on this unit.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
 <h2 id="omop_semantics.runtime.value_sets.RuntimeSemanticUnit.parent_ids" class="doc doc-heading">
             <span class="doc doc-object-name doc-attribute-name">parent_ids</span>
 
@@ -1851,8 +1890,9 @@ attribute access:</p>
         <p>Runtime wrapper around an <code>OmopGroup</code>.</p>
 <p>Exposes descendant-expanding parent concepts and excluded parent concepts
 as an attribute-accessible namespace. Use the role-specific accessors when
-passing concepts to downstream vocabulary expansion. <code>ids</code> and
-<code>mapper()</code> are deprecated parent-only compatibility aliases.</p>
+passing concepts to downstream vocabulary expansion. A group has no flat
+<code>ids</code> or <code>mapper()</code>: parent and excluded parent anchors expand
+differently, so callers must pick the role.</p>
 <p>This allows interactive access such as:</p>
 <div class="highlight"><pre><span></span><code>&gt;&gt;&gt; runtime.staging.t_stage_concepts.t3
 1634376
@@ -1880,6 +1920,30 @@ passing concepts to downstream vocabulary expansion. <code>ids</code> and
 
 
 
+<h2 id="omop_semantics.runtime.value_sets.RuntimeGroup.is_singleton" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">is_singleton</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#omop_semantics.runtime.value_sets.RuntimeGroup.is_singleton" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">is_singleton</span><span class="p">:</span> <span class="nb">bool</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>True when the group has one parent anchor and no excluded anchors.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
 <h2 id="omop_semantics.runtime.value_sets.RuntimeGroup.value" class="doc doc-heading">
             <span class="doc doc-object-name doc-attribute-name">value</span>
 
@@ -1894,7 +1958,10 @@ passing concepts to downstream vocabulary expansion. <code>ids</code> and
 
     <div class="doc doc-contents ">
 
-        <p>Return the sole concept_id if this group has exactly one parent.</p>
+        <p>Return the sole parent anchor of a singleton group.</p>
+<p>The ID is the anchor only: the group still denotes the anchor and all
+its descendants. Groups with several parents, or with exclusions,
+raise, because one ID cannot express them.</p>
 
     </div>
 
@@ -1916,7 +1983,7 @@ passing concepts to downstream vocabulary expansion. <code>ids</code> and
 
     <div class="doc doc-contents ">
 
-        <p>Allow int(runtime.group) for singleton groups.</p>
+        <p>Allow int(group) for singleton groups (see <code>value</code>).</p>
 
 
     </div>

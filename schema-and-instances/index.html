@@ -425,33 +425,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../usage/tui/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    TUI Explorer
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../usage/concept-audit/" class="md-nav__link">
         
   
@@ -460,33 +433,6 @@
     
   
     Concept Audit
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../visualization/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Visualization
   
 
     
@@ -1035,8 +981,7 @@
     ├── demographic.yaml
     ├── genomic.yaml
     ├── provider_specialty.yaml
-    ├── omop_staging.yaml
-    └── omop_episodes.yaml
+    └── omop_staging.yaml
 </code></pre></div>
 <p>The <code>instances/</code> directory is where the semantic conventions live. The <code>configuration/</code> directory contains the LinkML schemas that validate them.</p>
 <h2 id="instance-files">Instance files<a class="headerlink" href="#instance-files" title="Permanent link">&para;</a></h2>
@@ -1053,10 +998,7 @@
 <span class="w">        </span><span class="nt">label</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">genomic_negative</span>
 </code></pre></div></p>
 <h3 id="valuesetsyaml"><code>valuesets.yaml</code><a class="headerlink" href="#valuesetsyaml" title="Permanent link">&para;</a></h3>
-<p>Groups named semantic objects into top-level runtime namespaces. A
-<code>semantic_units</code> entry can be a simple string reference or a named composite
-mapping. Composite units combine at most one descendant-expanding group with
-exact enums or named concepts.</p>
+<p>Groups named semantic objects into top-level runtime namespaces. A <code>semantic_units</code> entry can be a simple string reference or a named composite mapping. Composite units combine at most one descendant-expanding group with exact enums or named concepts.</p>
 <div class="highlight"><pre><span></span><code><span class="nt">valuesets</span><span class="p">:</span>
 <span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">genomic</span>
 <span class="w">    </span><span class="nt">semantic_units</span><span class="p">:</span>
@@ -1076,10 +1018,7 @@ exact enums or named concepts.</p>
 <span class="w">        </span><span class="nt">named_enumerators</span><span class="p">:</span>
 <span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cancer_indicating_surgery_point_concepts</span>
 </code></pre></div>
-<p>Value-set names become top-level attributes such as <code>runtime.genomic</code>. Semantic
-unit names become the next level, such as
-<code>runtime.cancer_procedures.cancer_indicating_surgery</code>. Typed references inside a
-composite are constituents, not additional semantic-unit paths in that value set.</p>
+<p>Value-set names become top-level attributes such as <code>runtime.genomic</code>, and semantic-unit names the next level, such as <code>runtime.cancer_procedures.cancer_indicating_surgery</code>. The groups and enums named inside a composite are not units of their own: read their concepts through the composite's <code>.parent_ids</code> and <code>.exact_ids</code>.</p>
 <h3 id="profilesyaml"><code>profiles.yaml</code><a class="headerlink" href="#profilesyaml" title="Permanent link">&para;</a></h3>
 <p>Defines the CDM row shapes available to templates. Each profile names the target table, the concept slot, and (optionally) the value slot.</p>
 <div class="highlight"><pre><span></span><code><span class="nt">profiles</span><span class="p">:</span>
@@ -1141,6 +1080,7 @@ composite are constituents, not additional semantic-unit paths in that value set
 <p>To check whether the committed models are in sync without writing:</p>
 <div class="highlight"><pre><span></span><code>omop-semantics<span class="w"> </span>gen-models<span class="w"> </span>--check
 </code></pre></div>
+<p>To write the models to another directory, pass <code>--out DIR</code>.</p>
 <p>Run these commands with the project's own virtual environment (not a workspace-level environment) to ensure the correct <code>linkml</code> version is used.</p>
 
 

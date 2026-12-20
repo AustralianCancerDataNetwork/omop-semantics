@@ -391,10 +391,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-deterministic-output-definitions" class="md-nav__link">
+  <a href="#3-semantic-projection" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Deterministic output definitions
+        3. Semantic projection
       
     </span>
   </a>
@@ -583,33 +583,6 @@
   
   
     <li class="md-nav__item">
-      <a href="tui/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    TUI Explorer
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="concept-audit/" class="md-nav__link">
         
   
@@ -618,33 +591,6 @@
     
   
     Concept Audit
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../visualization/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Visualization
   
 
     
@@ -951,10 +897,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-deterministic-output-definitions" class="md-nav__link">
+  <a href="#3-semantic-projection" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Deterministic output definitions
+        3. Semantic projection
       
     </span>
   </a>
@@ -1021,10 +967,11 @@
 </code></pre></div>
 <p>The <code>runtime</code> object is a read-only namespace. Top-level attributes correspond to named value sets (<code>runtime.genomic</code>, <code>runtime.staging</code>, <code>runtime.types</code>, etc.). Within each, semantic units are accessible by name, and their members by label.</p>
 <div class="highlight"><pre><span></span><code><span class="n">runtime</span><span class="o">.</span><span class="n">staging</span><span class="o">.</span><span class="n">t_stage_concepts</span><span class="o">.</span><span class="n">t3</span>          <span class="c1"># → int concept_id</span>
-<span class="n">runtime</span><span class="o">.</span><span class="n">staging</span><span class="o">.</span><span class="n">t_stage_concepts</span><span class="o">.</span><span class="n">ids</span>          <span class="c1"># → set[int] of all T-stage ids</span>
+<span class="n">runtime</span><span class="o">.</span><span class="n">staging</span><span class="o">.</span><span class="n">t_stage_concepts</span><span class="o">.</span><span class="n">parent_ids</span>   <span class="c1"># → set[int] of T-stage anchors (expand descendants)</span>
 <span class="n">runtime</span><span class="o">.</span><span class="n">staging</span><span class="o">.</span><span class="n">t_stage_concepts</span><span class="o">.</span><span class="n">labels</span>       <span class="c1"># → sorted list of label strings</span>
+<span class="n">runtime</span><span class="o">.</span><span class="n">types</span><span class="o">.</span><span class="n">disease_episode_types</span><span class="o">.</span><span class="n">exact_ids</span> <span class="c1"># → set[int] of exact members</span>
 </code></pre></div>
-<p>Singleton groups collapse to a plain int automatically; multi-member groups return a <code>RuntimeGroup</code> with <code>.ids</code>, <code>.labels</code>, and <code>.mapper()</code>.</p>
+<p>A group always comes back as a <code>RuntimeGroup</code>, however many anchors it has, with <code>.parent_ids</code>, <code>.excluded_parent_ids</code>, <code>.labels</code>, and the matching <code>*_mapper()</code> methods. Groups have no flat <code>.ids</code>: see <a href="../valuesets/#available-methods">Value sets</a>.</p>
 <p>This surface requires no database and no vocabulary graph. It is the right choice when you want consistent named imports for application logic, validation rules, or generated documentation.</p>
 <h3 id="event-field-links">Event-field links<a class="headerlink" href="#event-field-links" title="Permanent link">&para;</a></h3>
 <p><code>schema/instances/enumerators.yaml</code> defines the CDM 5.4.2 field concepts exposed
@@ -1050,11 +997,12 @@ linking table.</p>
     <span class="p">],</span>
     <span class="n">profile_paths</span><span class="o">=</span><span class="p">[</span>
         <span class="n">INSTANCE_DIR</span> <span class="o">/</span> <span class="s2">&quot;profile_groups.yaml&quot;</span><span class="p">,</span>
-        <span class="n">INSTANCE_DIR</span> <span class="o">/</span> <span class="s2">&quot;omop_staging.yaml&quot;</span><span class="p">,</span>
-        <span class="n">INSTANCE_DIR</span> <span class="o">/</span> <span class="s2">&quot;omop_episodes.yaml&quot;</span><span class="p">,</span>
     <span class="p">],</span>
 <span class="p">)</span>
 </code></pre></div>
+<p>The shipped registry files are <code>demographic.yaml</code>, <code>genomic.yaml</code> and <code>omop_staging.yaml</code>. Each
+loads on its own or together with the others through <code>registry_paths</code>. <code>profile_groups.yaml</code>
+and <code>provider_specialty.yaml</code> are symbolic modules for <code>profile_paths</code>.</p>
 <p>Registry files that reference CDM profiles by name (e.g. <code>cdm_profile: observation_simple</code>) are resolved automatically against the shipped <code>profiles.yaml</code> catalogue.</p>
 <p>To use a custom profile catalogue instead of the shipped one, pass <code>profiles_path</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="n">engine</span> <span class="o">=</span> <span class="n">OmopSemanticEngine</span><span class="o">.</span><span class="n">from_yaml_paths</span><span class="p">(</span>
@@ -1093,11 +1041,11 @@ linking table.</p>
 </tr>
 <tr>
 <td><code>allows_concept(name, concept_id)</code></td>
-<td>Test whether a concept_id is in the entity slot</td>
+<td>Test whether a concept_id is <strong>listed</strong> in the entity slot (anchor membership, see below)</td>
 </tr>
 <tr>
 <td><code>allows_value(name, concept_id)</code></td>
-<td>Test whether a concept_id is in the value slot</td>
+<td>Test whether a concept_id is <strong>listed</strong> in the value slot (anchor membership)</td>
 </tr>
 <tr>
 <td><code>roles</code></td>
@@ -1138,68 +1086,10 @@ linking table.</p>
 <div class="highlight"><pre><span></span><code><span class="k">for</span> <span class="n">tpl</span> <span class="ow">in</span> <span class="n">engine</span><span class="o">.</span><span class="n">registry_runtime</span><span class="o">.</span><span class="n">by_role_runtime</span><span class="p">(</span><span class="s2">&quot;demographic&quot;</span><span class="p">):</span>
     <span class="n">table</span><span class="p">,</span> <span class="n">row</span> <span class="o">=</span> <span class="n">build_row</span><span class="p">(</span><span class="n">tpl</span><span class="p">,</span> <span class="n">concept_id</span><span class="o">=...</span><span class="p">,</span> <span class="n">person_id</span><span class="o">=...</span><span class="p">,</span> <span class="n">date</span><span class="o">=...</span><span class="p">)</span>
 </code></pre></div>
-<h2 id="3-deterministic-output-definitions">3. Deterministic output definitions<a class="headerlink" href="#3-deterministic-output-definitions" title="Permanent link">&para;</a></h2>
-<p>Use <code>OutputDefinitionRuntime</code> when a grounded concept needs to become one or more
-CDM rows, rather than a single template match.</p>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">omop_semantics.runtime</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-    <span class="n">ContextFieldRef</span><span class="p">,</span>
-    <span class="n">DerivationRule</span><span class="p">,</span>
-    <span class="n">OutputDefinition</span><span class="p">,</span>
-    <span class="n">OutputRowProjection</span><span class="p">,</span>
-<span class="p">)</span>
-
-<span class="n">definition</span> <span class="o">=</span> <span class="n">OutputDefinition</span><span class="p">(</span>
-    <span class="n">name</span><span class="o">=</span><span class="s2">&quot;condition_with_status_from_secondary_field&quot;</span><span class="p">,</span>
-    <span class="n">role</span><span class="o">=</span><span class="s2">&quot;condition_modifier&quot;</span><span class="p">,</span>
-    <span class="n">row_projections</span><span class="o">=</span><span class="p">(</span>
-        <span class="n">OutputRowProjection</span><span class="p">(</span>
-            <span class="n">row_id</span><span class="o">=</span><span class="s2">&quot;condition&quot;</span><span class="p">,</span>
-            <span class="n">profile_name</span><span class="o">=</span><span class="s2">&quot;condition_with_status&quot;</span><span class="p">,</span>
-            <span class="n">field_bindings</span><span class="o">=</span><span class="p">{</span>
-                <span class="s2">&quot;condition_concept_id&quot;</span><span class="p">:</span> <span class="n">ContextFieldRef</span><span class="p">(</span><span class="s2">&quot;grounded.concept_id&quot;</span><span class="p">),</span>
-            <span class="p">},</span>
-        <span class="p">),</span>
-    <span class="p">),</span>
-    <span class="n">derivation_rules</span><span class="o">=</span><span class="p">(</span>
-        <span class="n">DerivationRule</span><span class="p">(</span>
-            <span class="n">target_row</span><span class="o">=</span><span class="s2">&quot;condition&quot;</span><span class="p">,</span>
-            <span class="n">target_slot</span><span class="o">=</span><span class="s2">&quot;condition_status_concept_id&quot;</span><span class="p">,</span>
-            <span class="n">source_field</span><span class="o">=</span><span class="n">ContextFieldRef</span><span class="p">(</span><span class="s2">&quot;source.role_field&quot;</span><span class="p">),</span>
-            <span class="n">code_map</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;1&quot;</span><span class="p">:</span> <span class="mi">32902</span><span class="p">,</span> <span class="s2">&quot;2&quot;</span><span class="p">:</span> <span class="mi">32908</span><span class="p">},</span>   <span class="c1"># Primary, Secondary/Contributing</span>
-            <span class="n">suppress_codes</span><span class="o">=</span><span class="nb">frozenset</span><span class="p">({</span><span class="s2">&quot;3&quot;</span><span class="p">}),</span>      <span class="c1"># Non-contributing — drop the row</span>
-        <span class="p">),</span>
-    <span class="p">),</span>
-<span class="p">)</span>
-
-<span class="n">runtime</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">build_output_definition_runtime</span><span class="p">([</span><span class="n">definition</span><span class="p">])</span>
-<span class="n">bundle</span> <span class="o">=</span> <span class="n">runtime</span><span class="o">.</span><span class="n">project</span><span class="p">(</span>
-    <span class="s2">&quot;condition_with_status_from_secondary_field&quot;</span><span class="p">,</span>
-    <span class="p">{</span><span class="s2">&quot;grounded&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;concept_id&quot;</span><span class="p">:</span> <span class="mi">4152280</span><span class="p">},</span> <span class="s2">&quot;source&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;role_field&quot;</span><span class="p">:</span> <span class="s2">&quot;1&quot;</span><span class="p">}},</span>
-<span class="p">)</span>
-
-<span class="n">bundle</span><span class="o">.</span><span class="n">rows</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">fields</span>   <span class="c1"># → {&quot;condition_concept_id&quot;: 4152280, &quot;condition_status_concept_id&quot;: 32902}</span>
-</code></pre></div>
-<p><code>DerivationRule</code> reads a source field other than the one that grounded the row —
-here, a Primary/Contributing/Non-contributing status collected in a separate
-field. <code>SpecialValuePolicy</code> covers the simpler case where the row's <em>own</em> source
-value decides whether it exists at all (e.g. a "meets criteria for X" Yes/No
-field, where the negative answer means nothing should be written):</p>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">omop_semantics.runtime</span><span class="w"> </span><span class="kn">import</span> <span class="n">SpecialValuePolicy</span>
-
-<span class="n">OutputRowProjection</span><span class="p">(</span>
-    <span class="n">row_id</span><span class="o">=</span><span class="s2">&quot;condition&quot;</span><span class="p">,</span>
-    <span class="n">profile_name</span><span class="o">=</span><span class="s2">&quot;condition_simple&quot;</span><span class="p">,</span>
-    <span class="n">field_bindings</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;condition_concept_id&quot;</span><span class="p">:</span> <span class="n">ContextFieldRef</span><span class="p">(</span><span class="s2">&quot;grounded.concept_id&quot;</span><span class="p">)},</span>
-    <span class="n">special_value_policy</span><span class="o">=</span><span class="n">SpecialValuePolicy</span><span class="p">(</span>
-        <span class="n">source_field</span><span class="o">=</span><span class="n">ContextFieldRef</span><span class="p">(</span><span class="s2">&quot;source.raw_value&quot;</span><span class="p">),</span>
-        <span class="n">allowed_special_values</span><span class="o">=</span><span class="nb">frozenset</span><span class="p">({</span><span class="s2">&quot;0&quot;</span><span class="p">}),</span>
-        <span class="n">suppression_mode</span><span class="o">=</span><span class="s2">&quot;drop&quot;</span><span class="p">,</span>
-    <span class="p">),</span>
-<span class="p">)</span>
-</code></pre></div>
-<p>Either mechanism drops the row into <code>bundle.suppressed_rows</code> rather than
-omitting it silently — check there when a projection returns fewer rows than
-expected.</p>
+<h2 id="3-semantic-projection">3. Semantic projection<a class="headerlink" href="#3-semantic-projection" title="Permanent link">&para;</a></h2>
+<p>To turn a grounded fact into CDM rows, use <a href="../projection/">semantic projection</a>
+(<code>omop_semantics.projection</code>). It is <strong>provisional</strong> in 1.x: see
+<a href="../projection/#stability">Projection stability</a>.</p>
 <h2 id="4-fallback-and-default-concepts">4. Fallback and default concepts<a class="headerlink" href="#4-fallback-and-default-concepts" title="Permanent link">&para;</a></h2>
 <p>Use <code>omop_semantics.unknowns</code> when a pipeline needs a canonical fallback concept with a machine-readable reason code.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">omop_semantics.unknowns</span><span class="w"> </span><span class="kn">import</span> <span class="n">UNKNOWN</span>
@@ -1213,7 +1103,6 @@ expected.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">omop_semantics.runtime</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">load_registry_fragment</span><span class="p">,</span>
     <span class="n">merge_registry_fragments</span><span class="p">,</span>
-    <span class="n">load_symbol_module</span><span class="p">,</span>
 <span class="p">)</span>
 </code></pre></div>
 <p><code>load_registry_fragment(path)</code> loads a single YAML file as a <code>RegistryFragment</code>. Use this when your file already has fully-expanded <code>OmopCdmProfile</code> objects rather than string profile names. <code>merge_registry_fragments(fragments)</code> combines a list of fragments into one.</p>

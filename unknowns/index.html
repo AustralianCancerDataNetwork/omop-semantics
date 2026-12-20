@@ -425,33 +425,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../usage/tui/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    TUI Explorer
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../usage/concept-audit/" class="md-nav__link">
         
   
@@ -460,33 +433,6 @@
     
   
     Concept Audit
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../visualization/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Visualization
   
 
     
@@ -835,7 +781,7 @@
 
 <h1 id="fallback-concepts">Fallback Concepts<a class="headerlink" href="#fallback-concepts" title="Permanent link">&para;</a></h1>
 <p><code>omop_semantics.unknowns</code> loads a small catalogue of behavioural fallbacks. The identifiers and reasons live in <code>schema/instances/unknowns.yaml</code> and are validated against <code>schema/configuration/core/omop_unknowns.yaml</code>.</p>
-<p>These entries are deliberately separate from the value-set runtime: <code>reason</code> records why a fallback was selected, not membership in an OMOP value set.</p>
+<p>These entries are not part of the value-set runtime: <code>reason</code> records why a fallback was chosen, not membership in an OMOP value set.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">omop_semantics.unknowns</span><span class="w"> </span><span class="kn">import</span> <span class="n">UNKNOWN</span>
 
 <span class="n">UNKNOWN</span><span class="p">[</span><span class="s2">&quot;generic&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">concept_id</span>  <span class="c1"># → 4129922</span>
@@ -864,7 +810,7 @@
 </tr>
 </tbody>
 </table>
-<p><code>UNKNOWN</code> is read-only. Each <code>UnknownValue</code> is a frozen dataclass with <code>concept_id</code>, <code>label</code> (the key), and a required <code>reason</code>.</p>
+<p><code>UNKNOWN</code> is read-only. Each entry is an <code>UnknownValue</code> with <code>concept_id</code>, <code>label</code> (its key) and <code>reason</code>.</p>
 <h2 id="reasons">Reasons<a class="headerlink" href="#reasons" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -884,7 +830,7 @@
 </tr>
 </tbody>
 </table>
-<p>The <code>UnknownReason</code> enum is generated from the catalogue schema and re-exported from <code>omop_semantics.unknowns</code>.</p>
+<p>The reasons are available as the <code>UnknownReason</code> enum from <code>omop_semantics.unknowns</code>.</p>
 
 
 
