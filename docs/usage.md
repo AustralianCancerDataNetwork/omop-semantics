@@ -15,11 +15,12 @@ The `runtime` object is a read-only namespace. Top-level attributes correspond t
 
 ```python
 runtime.staging.t_stage_concepts.t3          # → int concept_id
-runtime.staging.t_stage_concepts.ids          # → set[int] of all T-stage ids
+runtime.staging.t_stage_concepts.parent_ids   # → set[int] of T-stage anchors (expand descendants)
 runtime.staging.t_stage_concepts.labels       # → sorted list of label strings
+runtime.types.disease_episode_types.exact_ids # → set[int] of exact members
 ```
 
-Singleton groups collapse to a plain int automatically; multi-member groups return a `RuntimeGroup` with `.ids`, `.labels`, and `.mapper()`.
+A group always comes back as a `RuntimeGroup`, however many anchors it has, with `.parent_ids`, `.excluded_parent_ids`, `.labels`, and the matching `*_mapper()` methods. Groups have no flat `.ids`: see [Value sets](valuesets.md#available-methods).
 
 This surface requires no database and no vocabulary graph. It is the right choice when you want consistent named imports for application logic, validation rules, or generated documentation.
 
@@ -54,11 +55,13 @@ engine = OmopSemanticEngine.from_yaml_paths(
     ],
     profile_paths=[
         INSTANCE_DIR / "profile_groups.yaml",
-        INSTANCE_DIR / "omop_staging.yaml",
-        INSTANCE_DIR / "omop_episodes.yaml",
     ],
 )
 ```
+
+The shipped registry files are `demographic.yaml`, `genomic.yaml` and `omop_staging.yaml`. Each
+loads on its own or together with the others through `registry_paths`. `profile_groups.yaml`
+and `provider_specialty.yaml` are symbolic modules for `profile_paths`.
 
 Registry files that reference CDM profiles by name (e.g. `cdm_profile: observation_simple`) are resolved automatically against the shipped `profiles.yaml` catalogue.
 
@@ -89,8 +92,8 @@ Other useful methods on `engine.registry_runtime`:
 | `get_runtime(name)` | Retrieve a compiled template by exact name |
 | `by_label(label)` | Case-insensitive name lookup |
 | `by_role_runtime(role)` | All compiled templates for a role |
-| `allows_concept(name, concept_id)` | Test whether a concept_id is in the entity slot |
-| `allows_value(name, concept_id)` | Test whether a concept_id is in the value slot |
+| `allows_concept(name, concept_id)` | Test whether a concept_id is **listed** in the entity slot (anchor membership, see below) |
+| `allows_value(name, concept_id)` | Test whether a concept_id is **listed** in the value slot (anchor membership) |
 | `roles` | Set of all role strings in the registry |
 | `template_names` | Set of all template names in the registry |
 | `validate()` | Check for duplicate names and missing entity concepts |
@@ -131,75 +134,11 @@ for tpl in engine.registry_runtime.by_role_runtime("demographic"):
     table, row = build_row(tpl, concept_id=..., person_id=..., date=...)
 ```
 
-## 3. Deterministic output definitions
+## 3. Semantic projection
 
-Use `OutputDefinitionRuntime` when a grounded concept needs to become one or more
-CDM rows, rather than a single template match.
-
-```python
-from omop_semantics.runtime import (
-    ContextFieldRef,
-    DerivationRule,
-    OutputDefinition,
-    OutputRowProjection,
-)
-
-definition = OutputDefinition(
-    name="condition_with_status_from_secondary_field",
-    role="condition_modifier",
-    row_projections=(
-        OutputRowProjection(
-            row_id="condition",
-            profile_name="condition_with_status",
-            field_bindings={
-                "condition_concept_id": ContextFieldRef("grounded.concept_id"),
-            },
-        ),
-    ),
-    derivation_rules=(
-        DerivationRule(
-            target_row="condition",
-            target_slot="condition_status_concept_id",
-            source_field=ContextFieldRef("source.role_field"),
-            code_map={"1": 32902, "2": 32908},   # Primary, Secondary/Contributing
-            suppress_codes=frozenset({"3"}),      # Non-contributing — drop the row
-        ),
-    ),
-)
-
-runtime = engine.build_output_definition_runtime([definition])
-bundle = runtime.project(
-    "condition_with_status_from_secondary_field",
-    {"grounded": {"concept_id": 4152280}, "source": {"role_field": "1"}},
-)
-
-bundle.rows[0].fields   # → {"condition_concept_id": 4152280, "condition_status_concept_id": 32902}
-```
-
-`DerivationRule` reads a source field other than the one that grounded the row —
-here, a Primary/Contributing/Non-contributing status collected in a separate
-field. `SpecialValuePolicy` covers the simpler case where the row's *own* source
-value decides whether it exists at all (e.g. a "meets criteria for X" Yes/No
-field, where the negative answer means nothing should be written):
-
-```python
-from omop_semantics.runtime import SpecialValuePolicy
-
-OutputRowProjection(
-    row_id="condition",
-    profile_name="condition_simple",
-    field_bindings={"condition_concept_id": ContextFieldRef("grounded.concept_id")},
-    special_value_policy=SpecialValuePolicy(
-        source_field=ContextFieldRef("source.raw_value"),
-        allowed_special_values=frozenset({"0"}),
-        suppression_mode="drop",
-    ),
-)
-```
-
-Either mechanism drops the row into `bundle.suppressed_rows` rather than
-omitting it silently — check there when a projection returns fewer rows than
-expected.
+To turn a grounded fact into CDM rows, use [semantic projection](projection.md)
+(`omop_semantics.projection`). It is **provisional** in 1.x: see
+[Projection stability](projection.md#stability).
 
 ## 4. Fallback and default concepts
 
@@ -222,7 +161,6 @@ If you need to assemble registry fragments manually rather than using the engine
 from omop_semantics.runtime import (
     load_registry_fragment,
     merge_registry_fragments,
-    load_symbol_module,
 )
 ```
 

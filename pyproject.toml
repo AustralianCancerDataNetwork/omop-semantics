@@ -6,14 +6,22 @@ readme = "README.md"
 authors = [
     { name = "gkennos", email = "georgina.kennedy@unsw.edu.au" }
 ]
+license = { text = "Apache-2.0" }
 requires-python = ">=3.12"
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Intended Audience :: Science/Research",
+  "Intended Audience :: Healthcare Industry",
+  "Topic :: Scientific/Engineering :: Medical Science Apps.",
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.12",
+  "Typing :: Typed",
+]
 dependencies = [
-    "linkml>=1.11.1",
     "linkml-runtime>=1.11.1",
-    "python-dotenv>=1.2.2",
+    "pydantic>=2",
     "ruamel-yaml>=0.18.17",
-    "typing-extensions>=4.15.0",
-    "urllib3>=2.7.0"
 ]
 
 [project.scripts]
@@ -24,11 +32,8 @@ dev = [
   "ipython>=8.0",
   "pytest>=9.0.3",
   "pytest-cov>=4.0",
-  "mypy>=1.8",
   "ty>=0.0.59",
   "ruff>=0.4",
-  "rich>=13.0",
-  "textual>=0.60",
   "tornado>=6.5.8",
   "ipykernel>=7.2.0",
   "pygments>=2.20.0",
@@ -37,16 +42,18 @@ dev = [
   "mkdocs>=1.6.1",
   "mkdocs-mermaid2-plugin>=1.2.3",
   "numpy>=2",
+  "linkml>=1.11.1",
 ]
-tui = [
-  "textual>=0.60",
-]
-audit = [
-  "oa-configurator>=2.1.0,<3",
+codegen = [
+  "linkml>=1.11.1",
 ]
 
-[project.entry-points."omop.config"]
-omop_semantics = "omop_semantics.config:OmopSemanticsConfig"
+# Not published in the package metadata: omop-alchemy depends on omop-semantics
+# (its `semantics` extra), so only the repo script scripts/audit_concepts.py uses it.
+[dependency-groups]
+audit = [
+  "omop-alchemy[postgres,duckdb]>=3.0.1,<4",
+]
 
 [build-system]
 requires = ["hatchling", "hatch-vcs"]
@@ -60,6 +67,8 @@ raw-options = { tag_regex = '^v?(?P<version>[0-9]+\.[0-9]+\.[0-9]+)$' }
 packages = ["src/omop_semantics"]
 
 [tool.uv]
+# The concept-audit tests need omop-alchemy; CI syncs only the default groups.
+default-groups = ["audit"]
 cache-keys = [{ file = "pyproject.toml" }, { git = { commit = true, tags = true } }]
 
 [tool.pytest.ini_options]

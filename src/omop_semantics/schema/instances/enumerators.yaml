@@ -83,13 +83,22 @@ named_enumerators:
         label: device_exposure_id
   - name: modifier_tables
     class_uri: OmopEnum
+    notes: CDM table concepts for the tables modifier_fields point into.
     enum_members:
+      - concept_id: 1147333
+        label: condition_occurrence
       - concept_id: 1147339
         label: drug_exposure
+      - concept_id: 1147301
+        label: procedure_occurrence
       - concept_id: 756347
         label: episode
+      - concept_id: 1147330
+        label: measurement
       - concept_id: 1147304
         label: observation
+      - concept_id: 1147305
+        label: device_exposure
   - name: sact_concepts
     class_uri: OmopEnum
     enum_members:
@@ -108,13 +117,10 @@ named_enumerators:
         label: cancer_surgery
       - concept_id: 32940
         label: radiotherapy
-  - name: treatment_modality
-    class_uri: OmopEnum
-    enum_members:
-      - concept_id: 35803401
-        label: chemotherapy
-      - concept_id: 35803411
-        label: radiotherapy
+      # Modality is recorded on the treatment episode itself: Cancer Drug Treatment (32941),
+      # Cancer Radiotherapy (32940) or Cancer Surgery (32939).
+      - concept_id: 32941
+        label: cancer_drug_treatment
   - name: disease_episode_types
     class_uri: OmopEnum
     enum_members:
@@ -134,8 +140,6 @@ named_enumerators:
         label: partial_response
       - concept_id: 32945
         label: complete_response
-      - concept_id: 734306
-        label: initial_diagnosis
   - name: numeric_procedure_modifiers
     class_uri: OmopEnum
     notes: >
@@ -171,8 +175,6 @@ named_enumerators:
         label: ehr_outpatient_note
       - concept_id: 32840
         label: ehr_problem_list
-      - concept_id: 4162374
-        label: ehr_drug_admin
   - name: document_type
     class_uri: OmopEnum
     enum_members:
@@ -247,7 +249,23 @@ named_enumerators:
       - concept_id: 4201235
         label: bsa
       - concept_id: 4086522
-        label: weight_change  
+        label: weight_change
+  # Sites validly record body weight and height in SNOMED or LOINC: match on every member.
+  # body_size_measurements.weight / .height stay the single concept to write.
+  - name: body_weight
+    class_uri: OmopEnum
+    enum_members:
+      - concept_id: 4099154
+        label: snomed
+      - concept_id: 3025315
+        label: loinc
+  - name: body_height
+    class_uri: OmopEnum
+    enum_members:
+      - concept_id: 607590
+        label: snomed
+      - concept_id: 3036277
+        label: loinc
   - name: performance_status_measurements
     class_uri: OmopEnum
     enum_members:
@@ -270,10 +288,11 @@ named_enumerators:
   - name: lab_measurements
     class_uri: OmopEnum
     enum_members:
-      - concept_id: 4275203
+      # Cockcroft-Gault estimate used for chemotherapy dosing (LOINC 35592-5).
+      - concept_id: 3035529
         label: creatinine_clearance
       - concept_id: 37208635
-        label: egfr
+        label: estimated_gfr
       - concept_id: 3024653
         label: fev1
   - name: smoking_numeric
@@ -328,15 +347,6 @@ named_enumerators:
       - concept_id: 4120443
         label: bone_marrow_sampling
 named_groups:
-  - name: treatment_modifier_values
-    class_uri: OmopGroup
-    parent_concepts:
-      - concept_id: 4036397
-        label: rt_parameter
-      - concept_id: 4124464
-        label: rt_projection
-      - concept_id: 4240671
-        label: rt_site
   - name: cancer_procedure_types
     class_uri: OmopGroup
     parent_concepts:
@@ -385,12 +395,13 @@ named_groups:
         label: kidney_excision
       - concept_id: 4029571
         label: urinary_bladder_excision
-      - concept_id: 4250917
-        label: prostate_operation
-      - concept_id: 4194253
-        label: breast_operation
-      - concept_id: 4171687
-        label: liver_operation
+      # Excisions, not "operation on": those also cover biopsies, implants and transplants.
+      - concept_id: 4235738
+        label: prostatectomy
+      - concept_id: 37164749
+        label: breast_excision
+      - concept_id: 4030150
+        label: liver_excision
       - concept_id: 4027422
         label: endocrine_system_excision
       - concept_id: 4238646
@@ -416,13 +427,6 @@ named_groups:
     excluded_parent_concepts:
       - concept_id: 35807271
         label: hemonc_supportive_medication
-  - name: procedures_by_location
-    class_uri: OmopGroup
-    parent_concepts:
-      - concept_id: 4040549
-        label: procedure_on_lung
-      - concept_id: 4301352
-        label: operation_on_lung
   - name: t_stage_concepts
     class_uri: OmopGroup
     parent_concepts:
@@ -493,7 +497,8 @@ named_groups:
     parent_concepts:
       - concept_id: 734320
         label: stage
-      - concept_id: 35918306
+      # LOINC 20228-3: NAACCR Laterality (35918306) is non-standard from NAACCR v26.
+      - concept_id: 3019787
         label: laterality
       - concept_id: 36769180
         label: metastatic_disease

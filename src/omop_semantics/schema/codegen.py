@@ -21,7 +21,12 @@ import sys
 from contextlib import contextmanager
 from pathlib import Path
 
-from linkml.generators.pydanticgen import PydanticGenerator
+try:
+    from linkml.generators.pydanticgen import PydanticGenerator
+except ImportError as exc:  # pragma: no cover - exercised only without the extra
+    raise ImportError(
+        "omop-semantics gen-models needs LinkML: install omop-semantics[codegen]"
+    ) from exc
 
 from omop_semantics.schema import importmap
 from omop_semantics.utils.paths import BASE_DIR

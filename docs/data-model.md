@@ -20,24 +20,9 @@ A composite of the above. Use this when a template slot accepts concepts from mu
 
 At runtime, all four resolve to `set[int]` via `OmopSemanticResolver.resolve()`.
 
-## Governed semantic units
+## Semantic units
 
-The value-set runtime uses `RuntimeSemanticUnit` as the composition boundary for
-concept sets whose members have different matching semantics. A governed unit
-can contain at most one `OmopGroup`, plus exact `OmopEnum` or `OmopConcept`
-members. Its intended membership is:
-
-```text
-(descendants(parent anchors) − descendants(excluded parent anchors))
-∪ exact members
-```
-
-The runtime remains database-free and publishes these roles separately through
-`.parent_ids`, `.excluded_parent_ids`, and `.exact_ids`. Downstream consumers
-perform descendant expansion and set evaluation against their vocabulary.
-
-`OmopSemanticResolver` continues to resolve semantic primitives, not composed
-`RuntimeSemanticUnit` values. Use the value-set runtime for governed composition.
+A **semantic unit** is a named concept set published by the value-set runtime, such as `runtime.staging.t_stage_concepts`. It combines at most one `OmopGroup` with any number of exact `OmopEnum` or `OmopConcept` members, and exposes them as `.parent_ids`, `.excluded_parent_ids` and `.exact_ids`. The [concept-set contract](valuesets.md#concept-set-contract) defines which concepts a unit denotes. Expanding descendants is left to the consumer's vocabulary.
 
 ## Templates
 
@@ -70,42 +55,9 @@ Shipped profiles include `observation_simple`, `observation_coded`, `observation
 
 A profile is structural. A template gives it semantic meaning.
 
-## Output definitions
+## Projection
 
-An **output definition** sits above profiles and templates. It does not replace either:
-
-- profiles still describe valid CDM row shapes
-- templates still describe semantic admissibility for grounded concepts
-- output definitions describe how one deterministic semantic result becomes one or more projected rows and links
-
-The current implementation slice provides this as a programmatic runtime surface:
-
-- `OutputDefinition`
-- `OutputRowProjection`
-- `OutputLinkRule`
-- `OutputDefinitionRuntime`
-
-This is intentionally additive and runtime-only for now. A dedicated schema-backed YAML authoring surface can be added later once the execution model is stable.
-
-Use the [Visualization](visualization.md) runtime helpers to inspect what a compiled definition produces for one input and why rows were kept, suppressed, or left unresolved.
-
-### Cross-field derivation and row suppression
-
-Most of the time a row's fields come from `field_bindings` — context reachable from
-the same grounded fact the row represents. Two situations don't fit that:
-
-**`DerivationRule`** populates a row's slot from a *different* source field than
-the one that grounded the row — the canonical case is a diagnosis paired with a
-separately-collected role/status field (Primary/Contributing/Non-contributing).
-The raw code is looked up in `code_map` to get a concept id; codes in
-`suppress_codes` drop the row entirely instead.
-
-**`SpecialValuePolicy`** suppresses a row based on its *own* source value, with no
-second field involved — a "meets criteria for X" Yes/No field is the canonical
-case, where the negative answer means nothing should be written.
-
-Both report through `ProjectedOutputBundle.suppressed_rows` rather than silently
-omitting the row: suppression is a deterministic outcome, not a lost fact.
+Turning a grounded semantic result into CDM rows and links is the job of [semantic projection](projection.md) (`omop_semantics.projection`), which builds on these profiles. 
 
 ## Profile groups
 
@@ -116,16 +68,6 @@ A **profile group** is a named family of admissible profiles. For example, `Obse
 **`RegistryGroup`** is an organisational container for templates within a registry file. It has a name, a role, and a list of templates. Registry groups exist for readability and navigation; they carry no semantic meaning.
 
 **`RegistryFragment`** is the top-level structure of a registry YAML file. It contains a list of `RegistryGroup` instances. Multiple fragments can be merged at load time.
-
-## Naming disambiguation
-
-Three things in the codebase are called "group" and they are not the same:
-
-| Name | What it is |
-|---|---|
-| `OmopGroup` | A semantic set of OMOP concepts defined by ancestry anchors |
-| `RegistryGroup` | An organisational grouping of templates in a registry file |
-| Profile group | A named family of admissible CDM profiles |
 
 ## Anchor ids versus descendant expansion
 

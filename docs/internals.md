@@ -7,6 +7,10 @@ src/omop_semantics/
 ├── __init__.py              # Package root: UNKNOWN, path helpers
 ├── unknowns.py              # Loader for the behavioural fallback catalogue
 ├── base.py                  # ConceptEnum base class
+├── links.py                 # CDM event-field link mechanisms
+├── profiles.py              # CDM profile runtime and row fragments
+├── cdm_domains.py           # Concept-column domain rules from the CDM 5.4 spec
+├── projection/              # Semantic projection: shapes, bindings, results
 ├── utils/
 │   └── paths.py             # BASE_DIR, SCHEMA_DIR, INSTANCE_DIR
 ├── runtime/
@@ -55,10 +59,11 @@ RuntimeValueSets          ← runtime
   └── RuntimeValueSet     ← runtime.staging
         └── RuntimeSemanticUnit   ← runtime.staging.t_stage_concepts
               ├── RuntimeEnum     ← wraps OmopEnum
-              └── RuntimeGroup    ← wraps OmopGroup
+              ├── RuntimeGroup    ← wraps OmopGroup
+              └── OmopConcept     ← exact singleton
 ```
 
-Attribute access at any level falls through to the underlying concept ids: `runtime.staging.t3` and `runtime.staging.t_stage_concepts.t3` both work. `__dir__` is implemented on all levels to support tab-completion.
+Access is scoped to each level: `runtime.staging.t_stage_concepts.t3` returns a concept id, but `runtime.staging.t3` raises `AttributeError`. `RuntimeValueSet` and `RuntimeSemanticUnit` implement `__dir__`, so tab-completion lists the names available at each level. See [Value Sets](valuesets.md#object-hierarchy).
 
 ### Template/profile runtime
 
@@ -94,7 +99,7 @@ These are exposed for cases where you want to assemble registry fragments manual
 
 ## Compilation and caching
 
-`OmopRegistryRuntime` compiles templates lazily on first access. The compiled index (`_compiled_by_name` and `_compiled_by_role`) is computed once and cached. Subsequent calls to `get()`, `by_role()`, `compile_all()`, and similar methods use the cache.
+`OmopRegistryRuntime` compiles templates on first access and caches the result, so later calls to `get()`, `by_role()`, `compile_all()` and similar methods reuse it.
 
 To compile explicitly:
 
@@ -127,16 +132,10 @@ The merged result flattens both registries into a single group. Original group s
 
 ## CLI
 
-```bash
-omop-semantics gen-models           # regenerate committed Pydantic models
-omop-semantics gen-models --check   # exit 1 if models are out of sync
-omop-semantics gen-models --out DIR # write to a custom directory
-```
+`omop-semantics gen-models` regenerates the committed Pydantic models from the LinkML schemas (see [Regenerating the Pydantic models](schema-and-instances.md#regenerating-the-pydantic-models)). It wraps LinkML's `PydanticGenerator`, with options pinned in `schema/codegen.py`.
 
-The generator uses `linkml.generators.pydanticgen.PydanticGenerator` with options pinned in `schema/codegen.py`. Run it using the project's own virtual environment to ensure the correct `linkml` version is used.
+`omop-semantics importmap` writes the LinkML import map for the installed schemas (see [LinkML generators](importing-schemas.md#linkml-generators)).
 
-## Portability
+## Notebook rendering
 
-The library requires no live vocabulary database and performs no descendant expansion at load time. The `OmopGroup` semantic is: "the set of descendants of these anchor concepts." The anchor ids are stored and returned; expansion is the consumer's responsibility.
-
-HTML rendering (`_repr_html_`) is implemented on all major runtime types for notebook use. `h()` in `renderers.py` escapes all user-controlled content before inserting it into HTML.
+The main runtime types implement `_repr_html_` for notebook display.

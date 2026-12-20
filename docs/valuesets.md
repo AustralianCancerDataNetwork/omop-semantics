@@ -40,14 +40,22 @@ surgery.exact_ids            # concepts matched exactly
 surgery.excluded_parent_ids  # anchors whose descendants are excluded
 ```
 
-### `RuntimeGroup` singleton shortcut
+### Groups are always groups
 
-A group with exactly one parent concept collapses to a plain `int` on attribute access. A group with multiple parents returns the `RuntimeGroup` object. Call `.is_singleton` to test this explicitly, or retrieve the group through `unit.groups[name]` when role-specific access is required.
+Attribute access to a group always returns the `RuntimeGroup`. 
+
+A group with exactly one parent anchor and no exclusions is a singleton (`.is_singleton`). For those, `int(group)` and `group.value` return the anchor's concept ID. That ID is still an anchor: the group denotes it and all its descendants. Both raise `ValueError` for groups with several parents or with excluded anchors.
+
+```python
+metastatic = runtime.condition_modifiers.metastatic_disease_concepts
+group = metastatic.metastatic_disease_concepts   # RuntimeGroup
+int(group)                                       # 36769180, the anchor
+group.parent_ids                                 # {36769180}
+```
 
 ### Available methods
 
-All labelled-concept types expose label lookup and a sorted `.labels` list.
-Their set accessors differ intentionally:
+All labelled-concept types expose label lookup and a sorted `.labels` list. Their set accessors differ:
 
 | Runtime type | Attribute / Method | Returns |
 |---|---|---|
@@ -58,12 +66,34 @@ Their set accessors differ intentionally:
 | `RuntimeSemanticUnit` | `.parent_ids`, `.parent_mapper()` | descendant-expanding inclusion anchors from its governed group |
 | `RuntimeSemanticUnit` | `.excluded_parent_ids`, `.excluded_parent_mapper()` | descendant-expanding exclusion anchors from its governed group |
 
-`RuntimeGroup.ids`, `RuntimeGroup.mapper()`, `RuntimeGroup.excluded_ids`, and
-`RuntimeGroup.excluded_mapper()` are deprecated compatibility aliases. Group-backed
-`RuntimeSemanticUnit.ids` is also deprecated because a flat set cannot preserve
-parent-versus-exact expansion semantics. Enum-only semantic-unit `.ids` remains supported.
+Groups have no flat `.ids` or `.mapper()`, because inclusion and exclusion anchors expand differently: pick `.parent_ids` or `.excluded_parent_ids`. `RuntimeSemanticUnit` has no `.ids` either; use `.exact_ids`, `.parent_ids` and `.excluded_parent_ids`. Only `RuntimeEnum` has `ids`, because every member of an enum is exact.
 
-`RuntimeSemanticUnit` additionally exposes `.enums`, `.groups`, and `.concepts` as dictionaries for direct access to the underlying objects.
+Attribute lookup on a `RuntimeSemanticUnit` reaches member **labels** only. To call a member's own methods, go through the unit's `.enums`, `.groups` and `.concepts` dictionaries, for example `unit.groups[...]`.
+
+### Concept-set contract
+
+A semantic unit denotes this concept set:
+
+```
+(descendants(parent_ids) − descendants(excluded_parent_ids)) ∪ exact_ids
+```
+
+`descendants(a)` is every `descendant_concept_id` in the OMOP `concept_ancestor`
+table whose `ancestor_concept_id` is `a`, at any level of separation:
+
+```sql
+SELECT descendant_concept_id
+FROM concept_ancestor
+WHERE ancestor_concept_id IN (:anchors)
+```
+
+- **The anchor is included.** `concept_ancestor` holds a level-0 row from every standard and classification concept to itself. Value-set anchors are always standard or classification concepts (shipped concept IDs are standard-only), so every anchor is in its own expansion.
+- **Every stored row counts**, including level-0 rows between different concepts, such as a branded drug under its clinical drug.
+- **It is `concept_ancestor`, not a walk of `Is a`.** `concept_ancestor` also carries classification hierarchies such as ATC and HemOnc that strict `Is a` does not, and an exclusion may cross between them (for example `runtime.sact.sact_drug_classification`). Tools that also traverse non-standard concepts, such as omop-graph's walk mode, answer a different question and are not this contract.
+- **Exclusions subtract only from descendant expansions.** An exact member always stays, even when an excluded anchor covers it. ATLAS instead applies exclusions after the union: `(descendants(parents) ∪ explicit) − descendants(excluded)`.
+- **Exact members are not expanded.** Each is a member because it is listed.
+- **Mapping is not part of the rule.** Adding concepts that `Maps to` a member, as ATLAS's "include mapped" does, is a consumer option on top of it.
+
 
 ## What value sets are available
 
@@ -122,28 +152,7 @@ value_set_objects = interpolate_valuesets(value_sets, idx)
 runtime = compile_valuesets(value_set_objects)
 ```
 
-Substitute your own YAML file paths to load project-specific value sets or extend the shipped ones.
-
-Simple semantic-unit entries remain string references. To compose descendant
-anchors with exact members, use a named mapping with typed reference lists:
-
-```yaml
-valuesets:
-  - name: cancer_procedures
-    semantic_units:
-      - name: cancer_indicating_surgery
-        notes: Cancer-directed surgery with exact exceptions.
-        named_groups:
-          - cancer_indicating_surgery_parent_concepts
-        named_enumerators:
-          - cancer_indicating_surgery_point_concepts
-```
-
-A composite unit may contain at most one group. Its membership is the resolved
-group result union its exact enum and named-concept members. Typed references are
-constituents of the named composite; they do not create additional semantic-unit
-paths in that value set. Access the exact members above through
-`runtime.cancer_procedures.cancer_indicating_surgery.exact_ids`.
+Substitute your own YAML file paths to load project-specific value sets or extend the shipped ones. To combine a group with exact members in one unit, use a named composite entry: see [`valuesets.yaml`](schema-and-instances.md#valuesetsyaml).
 
 ## API reference
 

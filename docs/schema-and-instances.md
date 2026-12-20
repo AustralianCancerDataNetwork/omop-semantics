@@ -16,8 +16,7 @@ src/omop_semantics/schema/
     ├── demographic.yaml
     ├── genomic.yaml
     ├── provider_specialty.yaml
-    ├── omop_staging.yaml
-    └── omop_episodes.yaml
+    └── omop_staging.yaml
 ```
 
 The `instances/` directory is where the semantic conventions live. The `configuration/` directory contains the LinkML schemas that validate them.
@@ -42,10 +41,7 @@ named_enumerators:
 
 ### `valuesets.yaml`
 
-Groups named semantic objects into top-level runtime namespaces. A
-`semantic_units` entry can be a simple string reference or a named composite
-mapping. Composite units combine at most one descendant-expanding group with
-exact enums or named concepts.
+Groups named semantic objects into top-level runtime namespaces. A `semantic_units` entry can be a simple string reference or a named composite mapping. Composite units combine at most one descendant-expanding group with exact enums or named concepts.
 
 ```yaml
 valuesets:
@@ -68,10 +64,7 @@ valuesets:
           - cancer_indicating_surgery_point_concepts
 ```
 
-Value-set names become top-level attributes such as `runtime.genomic`. Semantic
-unit names become the next level, such as
-`runtime.cancer_procedures.cancer_indicating_surgery`. Typed references inside a
-composite are constituents, not additional semantic-unit paths in that value set.
+Value-set names become top-level attributes such as `runtime.genomic`, and semantic-unit names the next level, such as `runtime.cancer_procedures.cancer_indicating_surgery`. The groups and enums named inside a composite are not units of their own: read their concepts through the composite's `.parent_ids` and `.exact_ids`.
 
 ### `profiles.yaml`
 
@@ -164,5 +157,7 @@ To check whether the committed models are in sync without writing:
 ```bash
 omop-semantics gen-models --check
 ```
+
+To write the models to another directory, pass `--out DIR`.
 
 Run these commands with the project's own virtual environment (not a workspace-level environment) to ensure the correct `linkml` version is used.

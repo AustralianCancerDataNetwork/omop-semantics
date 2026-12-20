@@ -15,8 +15,6 @@ valuesets:
   - name: treatment_modifiers
     semantic_units: 
       - treatment_intent
-      - treatment_modality
-      - treatment_modifier_values
       - numeric_procedure_modifiers
   - name: condition_modifiers
     semantic_units: 
@@ -55,7 +53,6 @@ valuesets:
           - diagnostic_staging_procedure_parent_concepts
         named_enumerators:
           - diagnostic_staging_procedure_point_concepts
-      - procedures_by_location
   - name: sact
     semantic_units:
       - sact_drug_classification
@@ -64,6 +61,8 @@ valuesets:
       - body_size_units
       - radiation_dose_units
       - body_size_measurements
+      - body_weight
+      - body_height
       - lab_measurements
       - smoking_numeric
       - proms_numeric

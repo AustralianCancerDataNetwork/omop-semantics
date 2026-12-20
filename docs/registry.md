@@ -22,7 +22,7 @@ tpl.cdm_profile.value_slot    # → "value_as_concept_id"
 tpl.entity_concept_ids        # → {4052785}
 tpl.value_concept_ids         # → {4182347}
 
-# Membership tests
+# Anchor membership tests (listed concepts only)
 engine.registry_runtime.allows_concept("Language spoken", 4052785)  # → True
 engine.registry_runtime.allows_value("Language spoken", 4182347)    # → True
 
@@ -30,6 +30,13 @@ engine.registry_runtime.allows_value("Language spoken", 4182347)    # → True
 for tpl in engine.registry_runtime.by_role_runtime("demographic"):
     print(tpl.name, tpl.cdm_profile.cdm_table)
 ```
+
+!!! note "Anchor membership, not concept-set membership"
+    `allows_concept` and `allows_value` test only the concepts a slot **lists**:
+    enum members and group anchors as written. A descendant of a group anchor
+    returns `False`, because expanding descendants needs a vocabulary. For full
+    membership (the [concept-set contract](valuesets.md#concept-set-contract)),
+    use omop-alchemy's governed concept sets.
 
 ## Class responsibilities
 
@@ -51,14 +58,6 @@ for tpl in engine.registry_runtime.by_role_runtime("demographic"):
 
 **`RuntimeProjectionProfile`** is the attribute-based structural runtime view over one CDM profile. Use it when you need to know which slots are legal for a projected row.
 
-**`ProjectedOutputBundle`** is a transport-friendly container for deterministic projected rows, links, constraint checks, unresolved fields, suppressed rows, and audit notes. Rows dropped by a `DerivationRule` or `SpecialValuePolicy` appear in `suppressed_rows`, never silently absent from the bundle.
-
-**`OutputDefinitionRuntime`** compiles programmatic output definitions against the loaded profile catalogue and projects deterministic bundles from context dictionaries. This is the first execution slice above structural CDM profiles; it is runtime-only for now and does not yet require a dedicated YAML schema.
-
-**`DerivationRule`** resolves one row's slot from a source field other than the one that grounded the row, via a code-to-concept lookup, with `suppress_codes` to drop the row entirely for certain raw values. Attach to `OutputDefinition.derivation_rules`.
-
-**`SpecialValuePolicy`** suppresses (or, in modes not yet implemented, otherwise handles) a row based on its own source value rather than a sibling field. Attach to `OutputRowProjection.special_value_policy`.
-
 **`SemanticProfileRuntime`** provides read-only access to raw profile object dictionaries loaded from symbolic YAML files. Used for documentation and inspection, not for ETL execution. Available via `engine.profile_runtime` when `profile_paths` are provided.
 
 ## API reference
@@ -69,22 +68,12 @@ for tpl in engine.registry_runtime.by_role_runtime("demographic"):
 
 ::: omop_semantics.runtime.RuntimeTemplate
 
-::: omop_semantics.runtime.ProjectionProfileRuntime
+::: omop_semantics.profiles.ProjectionProfileRuntime
 
-::: omop_semantics.runtime.RuntimeProjectionProfile
-
-::: omop_semantics.runtime.ProjectedOutputBundle
-
-::: omop_semantics.runtime.OutputDefinitionRuntime
-
-::: omop_semantics.runtime.DerivationRule
-
-::: omop_semantics.runtime.SpecialValuePolicy
+::: omop_semantics.profiles.RuntimeProjectionProfile
 
 ::: omop_semantics.runtime.OmopTemplateRuntime
 
 ::: omop_semantics.runtime.OmopSemanticResolver
 
 ::: omop_semantics.runtime.SemanticProfileRuntime
-
-::: omop_semantics.runtime.viz

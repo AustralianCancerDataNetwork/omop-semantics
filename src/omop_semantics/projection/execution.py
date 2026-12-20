@@ -60,8 +60,8 @@ from .result import (
     ProjectionResult,
     ProjectionStatus,
     ValueDecision,
-    VocabularyOracle,
 )
+from .oracle import VocabularyOracle
 
 
 class _InputError(ValueError):

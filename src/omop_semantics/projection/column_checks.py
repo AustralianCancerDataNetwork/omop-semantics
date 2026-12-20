@@ -13,17 +13,23 @@ from .result import (
     CheckStatus,
     ClosedAnswerList,
     ConstraintCheck,
-    VocabularyOracle,
 )
+from .oracle import VocabularyOracle
 
 
 class CachedVocabulary:
-    """Share concept facts and closed answer lists for a shape runtime."""
+    """Share every oracle answer for a shape runtime, so each is asked once.
+
+    Deferred closed answer lists are not cached, so a later call can retry.
+    """
 
     def __init__(self, oracle: VocabularyOracle) -> None:
         self._oracle = oracle
         self._concepts: dict[int, tuple[str | None, bool]] = {}
         self._answer_lists: dict[int, frozenset[int] | None] = {}
+        self._descendants: dict[tuple[int, int], bool] = {}
+        self._reverse: dict[int, int | None] = {}
+        self._domain_concepts: dict[str, int | None] = {}
         self._lock = Lock()
 
     def _facts(self, concept_id: int) -> tuple[str | None, bool]:
@@ -42,13 +48,25 @@ class CachedVocabulary:
         return self._facts(concept_id)[1]
 
     def is_descendant(self, concept_id: int, ancestor_id: int) -> bool:
-        return self._oracle.is_descendant(concept_id, ancestor_id)
+        key = (concept_id, ancestor_id)
+        with self._lock:
+            if key not in self._descendants:
+                self._descendants[key] = self._oracle.is_descendant(concept_id, ancestor_id)
+            return self._descendants[key]
 
     def reverse_relationship_concept_id(self, concept_id: int) -> int | None:
-        return self._oracle.reverse_relationship_concept_id(concept_id)
+        with self._lock:
+            if concept_id not in self._reverse:
+                self._reverse[concept_id] = self._oracle.reverse_relationship_concept_id(
+                    concept_id
+                )
+            return self._reverse[concept_id]
 
     def domain_concept_id(self, domain_id: str) -> int | None:
-        return self._oracle.domain_concept_id(domain_id)
+        with self._lock:
+            if domain_id not in self._domain_concepts:
+                self._domain_concepts[domain_id] = self._oracle.domain_concept_id(domain_id)
+            return self._domain_concepts[domain_id]
 
     def closed_answer_concept_ids(self, question_concept_id: int) -> ClosedAnswerList:
         with self._lock:

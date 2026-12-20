@@ -46,8 +46,8 @@ from .result import (
     ProjectionResult,
     ProjectionStatus,
     ValueDecision,
-    VocabularyOracle,
 )
+from .oracle import VocabularyOracle, check_vocabulary_oracle
 
 __all__ = [
     "BindingError",
@@ -74,6 +74,7 @@ __all__ = [
     "ShapeRuntime",
     "ValueDecision",
     "VocabularyOracle",
+    "check_vocabulary_oracle",
 ]
 
 

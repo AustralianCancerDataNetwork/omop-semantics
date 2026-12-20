@@ -26,9 +26,9 @@ This layer intentionally avoids mutability and database concerns and is intended
 as a pure read-only semantic access layer.
 """
 
-import warnings
 from abc import ABC
 from dataclasses import dataclass
+from functools import cache
 from collections.abc import Collection, Iterator
 from typing import TYPE_CHECKING, Mapping, Protocol, TypeVar
 
@@ -41,7 +41,53 @@ from omop_semantics.schema.generated_models.omop_named_sets import (
     OmopGroup,
     OmopSemanticObject,
 )
+from omop_semantics.schema.generated_models.omop_semantic_registry import (
+    OmopGroup as RegistryOmopGroup,
+)
 from .renderers import Html, h, table, tr
+
+
+@cache
+def _reserved_names(cls: type) -> frozenset[str]:
+    """Public attribute names of a runtime class: a label with one of these names is hidden."""
+    return frozenset(name for name in dir(cls) if not name.startswith("_"))
+
+
+def _labelled_ids(owner: str, role: str, concepts) -> dict[str, int]:
+    """Map label -> concept_id, rejecting a label used twice in one role."""
+    by_label: dict[str, int] = {}
+    for concept in concepts or []:
+        if not (concept and concept.label and concept.concept_id):
+            continue
+        if concept.label in by_label:
+            raise ValueError(f"{owner} uses label '{concept.label}' twice in its {role}")
+        by_label[concept.label] = concept.concept_id
+    return by_label
+
+
+def _reject_reserved_labels(owner: str, labels, cls: type) -> None:
+    if clash := sorted(set(labels) & _reserved_names(cls)):
+        raise ValueError(
+            f"{owner} uses reserved label(s) {clash}: attribute access would return the "
+            f"{cls.__name__} attribute of the same name instead. Rename the label(s)."
+        )
+
+
+def check_group_anchors(group: OmopGroup | RegistryOmopGroup) -> None:
+    """Reject a group that lists the same concept or label as both included and excluded.
+
+    Such a group has no consistent meaning: the concept-set contract would drop the
+    concept, while a label lookup could return either anchor.
+    """
+    owner = f"Group '{group.name or '[group]'}'"
+    included = _labelled_ids(owner, "parent concepts", group.parent_concepts)
+    excluded = _labelled_ids(owner, "excluded parent concepts", group.excluded_parent_concepts)
+    if both := sorted(included.keys() & excluded.keys()):
+        raise ValueError(f"{owner} uses label(s) {both} for both an included and an excluded anchor")
+    included_ids = {c.concept_id for c in group.parent_concepts or [] if c and c.concept_id}
+    excluded_ids = {c.concept_id for c in group.excluded_parent_concepts or [] if c and c.concept_id}
+    if both_ids := sorted(included_ids & excluded_ids):
+        raise ValueError(f"{owner} lists concept(s) {both_ids} as both included and excluded anchors")
 
 
 class _RuntimeLabelledConcepts(ABC):
@@ -58,13 +104,6 @@ class _RuntimeLabelledConcepts(ABC):
     @property
     def labels(self) -> list[str]:
         return sorted(self._by_label.keys())
-
-    @property
-    def ids(self) -> set[int]:
-        return set(self._by_label.values())
-
-    def mapper(self) -> dict[str, int]:
-        return dict(self._by_label)
 
     def __getattr__(self, label: str) -> int:
         if label.startswith("_"):
@@ -85,14 +124,23 @@ class _RuntimeLabelledConcepts(ABC):
             + table(rows, header=["Label", "Concept ID"])
         ).raw
 
+_REMOVED_GROUP_ACCESSORS = {
+    "ids": "parent_ids",
+    "excluded_ids": "excluded_parent_ids",
+    "mapper": "parent_mapper()",
+    "excluded_mapper": "excluded_parent_mapper()",
+}
+
+
 class RuntimeGroup(_RuntimeLabelledConcepts):
     """
     Runtime wrapper around an ``OmopGroup``.
 
     Exposes descendant-expanding parent concepts and excluded parent concepts
     as an attribute-accessible namespace. Use the role-specific accessors when
-    passing concepts to downstream vocabulary expansion. ``ids`` and
-    ``mapper()`` are deprecated parent-only compatibility aliases.
+    passing concepts to downstream vocabulary expansion. A group has no flat
+    ``ids`` or ``mapper()``: parent and excluded parent anchors expand
+    differently, so callers must pick the role.
 
     This allows interactive access such as:
 
@@ -107,17 +155,14 @@ class RuntimeGroup(_RuntimeLabelledConcepts):
     def __init__(self, group: OmopGroup):
         self._group = group
         self._name = group.name or '[group]'
-        self._included_by_label = {
-            c.label: c.concept_id
-            for c in (group.parent_concepts or [])
-            if c and c.label and c.concept_id
-        }
-        self._excluded_by_label = {
-            c.label: c.concept_id
-            for c in (group.excluded_parent_concepts or [])
-            if c and c.label and c.concept_id
-        }
+        owner = f"Group '{self._name}'"
+        check_group_anchors(group)
+        self._included_by_label = _labelled_ids(owner, "parent concepts", group.parent_concepts)
+        self._excluded_by_label = _labelled_ids(
+            owner, "excluded parent concepts", group.excluded_parent_concepts
+        )
         self._by_label = self._included_by_label | self._excluded_by_label
+        _reject_reserved_labels(owner, self._by_label, type(self))
 
     @property
     def parent_ids(self) -> set[int]:
@@ -133,61 +178,47 @@ class RuntimeGroup(_RuntimeLabelledConcepts):
     def excluded_parent_mapper(self) -> dict[str, int]:
         return dict(self._excluded_by_label)
 
-    @property
-    def ids(self) -> set[int]:
-        warnings.warn(
-            "RuntimeGroup.ids is deprecated; use parent_ids for "
-            "descendant-expanding anchors.",
-            DeprecationWarning,
-            stacklevel=2,
-        )
-        return self.parent_ids
-
-    @property
-    def excluded_ids(self) -> set[int]:
-        warnings.warn(
-            "RuntimeGroup.excluded_ids is deprecated; use excluded_parent_ids.",
-            DeprecationWarning,
-            stacklevel=2,
-        )
-        return self.excluded_parent_ids
-
-    def mapper(self) -> dict[str, int]:
-        warnings.warn(
-            "RuntimeGroup.mapper() is deprecated; use parent_mapper().",
-            DeprecationWarning,
-            stacklevel=2,
-        )
-        return self.parent_mapper()
-
-    def excluded_mapper(self) -> dict[str, int]:
-        warnings.warn(
-            "RuntimeGroup.excluded_mapper() is deprecated; use "
-            "excluded_parent_mapper().",
-            DeprecationWarning,
-            stacklevel=2,
-        )
-        return self.excluded_parent_mapper()
+    def __getattr__(self, label: str) -> int:
+        try:
+            return super().__getattr__(label)
+        except AttributeError:
+            if replacement := _REMOVED_GROUP_ACCESSORS.get(label):
+                raise AttributeError(
+                    f"RuntimeGroup.{label} was removed in omop-semantics 1.0; "
+                    f"use {replacement}."
+                ) from None
+            raise
 
     @property
     def is_singleton(self) -> bool:
-        return len(self._included_by_label) == 1
-    
+        """True when the group has one parent anchor and no excluded anchors."""
+        return len(self._included_by_label) == 1 and not self._excluded_by_label
+
     @property
     def value(self) -> int:
         """
-        Return the sole concept_id if this group has exactly one parent.
+        Return the sole parent anchor of a singleton group.
+
+        The ID is the anchor only: the group still denotes the anchor and all
+        its descendants. Groups with several parents, or with exclusions,
+        raise, because one ID cannot express them.
         """
-        if not self.is_singleton:
-            raise AttributeError(
-                f"Group '{self._group.name}' has multiple parent concepts"
+        # ValueError, not AttributeError: the latter would fall through to
+        # __getattr__ and lose this message.
+        if len(self._included_by_label) != 1:
+            raise ValueError(
+                f"Group '{self._group.name}' has {len(self._included_by_label)} "
+                "parent anchors; use parent_ids"
+            )
+        if self._excluded_by_label:
+            raise ValueError(
+                f"Group '{self._group.name}' has excluded anchors; one ID would "
+                "drop them. Use parent_ids and excluded_parent_ids"
             )
         return next(iter(self._included_by_label.values()))
-    
+
     def __int__(self) -> int:
-        """
-        Allow int(runtime.group) for singleton groups.
-        """
+        """Allow int(group) for singleton groups (see ``value``)."""
         return self.value
 
     def _repr_html_(self) -> str:
@@ -227,14 +258,19 @@ class RuntimeEnum(_RuntimeLabelledConcepts):
     kind_label = "Enum"
     kind_tag = "RuntimeEnum"
 
+    @property
+    def ids(self) -> set[int]:
+        return set(self._by_label.values())
+
+    def mapper(self) -> dict[str, int]:
+        return dict(self._by_label)
+
     def __init__(self, enum: OmopEnum):
         self._enum = enum
         self._name = enum.name or '[enum]'
-        self._by_label = {
-            m.label: m.concept_id
-            for m in enum.enum_members
-            if m.concept_id and m.label
-        }
+        owner = f"Enum '{self._name}'"
+        self._by_label = _labelled_ids(owner, "members", enum.enum_members)
+        _reject_reserved_labels(owner, self._by_label, type(self))
         
 
 class RuntimeConcept:
@@ -308,13 +344,33 @@ class RuntimeSemanticUnit:
         self._validate_flattened_labels()
 
     def _validate_flattened_labels(self) -> None:
-        """Reject labels whose flattened attribute lookup would be ambiguous."""
+        """Reject labels whose flattened attribute lookup would be ambiguous or hidden."""
         owners: dict[str, str] = {}
+        reserved = _reserved_names(type(self)) | {"ids"}
+        for kind, names in (("enum", self.enums), ("group", self.groups), ("concept", self.concepts)):
+            for name in names:
+                if name in reserved:
+                    raise ValueError(
+                        f"Semantic unit '{self._unit.name}' has a {kind} named '{name}', "
+                        "which is a reserved RuntimeSemanticUnit attribute"
+                    )
+                if previous := owners.get(name):
+                    raise ValueError(
+                        f"Semantic unit '{self._unit.name}' has both {previous} and "
+                        f"{kind} '{name}'"
+                    )
+                owners[name] = f"{kind} '{name}'"
 
         for kind, items in (("enum", self.enums), ("group", self.groups)):
             for item_name, item in items.items():
                 for label in item.labels:
                     owner = f"{kind} '{item_name}'"
+                    if label in reserved:
+                        raise ValueError(
+                            f"Semantic unit '{self._unit.name}' exposes reserved label "
+                            f"'{label}' from {owner}: attribute access would return the "
+                            "RuntimeSemanticUnit attribute instead. Rename the label."
+                        )
                     if previous := owners.get(label):
                         raise ValueError(
                             f"Semantic unit '{self._unit.name}' exposes label '{label}' "
@@ -322,14 +378,14 @@ class RuntimeSemanticUnit:
                         )
                     owners[label] = owner
 
-        for concept_name in self.concepts:
-            owner = f"concept '{concept_name}'"
-            if previous := owners.get(concept_name):
-                raise ValueError(
-                    f"Semantic unit '{self._unit.name}' exposes label "
-                    f"'{concept_name}' from both {previous} and {owner}"
-                )
-            owners[concept_name] = owner
+
+    @property
+    def labels(self) -> list[str]:
+        """Every label reachable by flattened attribute lookup on this unit."""
+        names: set[str] = set(self.concepts)
+        for item in (*self.enums.values(), *self.groups.values()):
+            names |= set(item._by_label)
+        return sorted(names)
 
     def _single_group(self) -> RuntimeGroup | None:
         if len(self.groups) > 1:
@@ -379,22 +435,6 @@ class RuntimeSemanticUnit:
                 mapped[concept.label or name] = concept.concept_id
         return mapped
 
-    @property
-    def ids(self) -> set[int]:
-        if self.groups:
-            warnings.warn(
-                "RuntimeSemanticUnit.ids is deprecated for group-backed units; "
-                "use parent_ids, exact_ids, and excluded_parent_ids.",
-                DeprecationWarning,
-                stacklevel=2,
-            )
-        parent_ids = {
-            concept_id
-            for group in self.groups.values()
-            for concept_id in group.parent_ids
-        }
-        return parent_ids | self.exact_ids
-
     # Hidden from type checkers so typed trees (default_valuesets.pyi) report
     # misspelt names instead of falling back to this dynamic lookup.
     if not TYPE_CHECKING:
@@ -402,20 +442,25 @@ class RuntimeSemanticUnit:
             if name in self.enums:
                 return self.enums[name]
             if name in self.groups:
-                g = self.groups[name]
-                if g.is_singleton:
-                    return g.value
-                return g
+                # Always the group, however many anchors it has: a bare int
+                # would read as an exact concept and drop expansion and
+                # exclusions. int(group) is available for singletons.
+                return self.groups[name]
             if name in self.concepts:
                 return self.concepts[name]
 
-            for labelled_item in [self.enums, self.groups]:
+            # Flattened label lookup only: methods and properties of member
+            # enums/groups are not part of the unit's surface.
+            for labelled_item in (self.enums, self.groups):
                 for value in labelled_item.values():
-                    try:
-                        return getattr(value, name)
-                    except AttributeError:
-                        pass
+                    if name in value._by_label:
+                        return value._by_label[name]
 
+            if name == "ids":
+                raise AttributeError(
+                    "RuntimeSemanticUnit.ids was removed in omop-semantics 1.0; use "
+                    "exact_ids, parent_ids or excluded_parent_ids."
+                )
             raise AttributeError(name) from None
 
     def __repr__(self) -> str:
@@ -481,14 +526,6 @@ class RuntimeValueSet:
 
     name: str
     members: dict[str, RuntimeSemanticUnit]
-
-
-    @property
-    def ids(self) -> set[int]:
-        vals: set[int] = set()
-        for vs in self.members.values():
-            vals |= vs.ids
-        return vals
 
     # Hidden from type checkers so typed trees (default_valuesets.pyi) report
     # misspelt names instead of falling back to this dynamic lookup.

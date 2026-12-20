@@ -7,12 +7,19 @@ groups:
         entity_concept:
           name: ALK
           class_uri: OmopConcept
-          parent_concepts:
-          - concept_id: 35963763
-            label: ALK (ALK receptor tyrosine kinase) gene variant measurement
+          concept_id: 35963763
+          label: ALK (ALK receptor tyrosine kinase) gene variant measurement
         value_concept:
           name: genomic_value_group
-        cdm_profile: observation_coded
+          class_uri: OmopEnum
+          enum_members:
+            - concept_id: 9191
+              label: genomic_positive
+            - concept_id: 9189
+              label: genomic_negative
+            - concept_id: 4172976
+              label: genomic_equivocal
+        cdm_profile: measurement_coded
       - name: EGFR
         role: genomic
         entity_concept:
@@ -22,7 +29,15 @@ groups:
           label: EGFR (epidermal growth factor receptor) gene variant measurement
         value_concept:
           name: genomic_value_group
-        cdm_profile: observation_coded
+          class_uri: OmopEnum
+          enum_members:
+            - concept_id: 9191
+              label: genomic_positive
+            - concept_id: 9189
+              label: genomic_negative
+            - concept_id: 4172976
+              label: genomic_equivocal
+        cdm_profile: measurement_coded
       - name: ROS1
         role: genomic
         entity_concept:
@@ -32,7 +47,15 @@ groups:
           label: ROS1 (ROS proto-oncogene 1, receptor tyrosine kinase) gene variant measurement
         value_concept:
           name: genomic_value_group
-        cdm_profile: observation_coded
+          class_uri: OmopEnum
+          enum_members:
+            - concept_id: 9191
+              label: genomic_positive
+            - concept_id: 9189
+              label: genomic_negative
+            - concept_id: 4172976
+              label: genomic_equivocal
+        cdm_profile: measurement_coded
       - name: BRAF
         role: genomic
         entity_concept:
@@ -42,7 +65,15 @@ groups:
           label: BRAF (B-Raf proto-oncogene, serine/threonine kinase) gene variant measurement
         value_concept:
           name: genomic_value_group
-        cdm_profile: observation_coded
+          class_uri: OmopEnum
+          enum_members:
+            - concept_id: 9191
+              label: genomic_positive
+            - concept_id: 9189
+              label: genomic_negative
+            - concept_id: 4172976
+              label: genomic_equivocal
+        cdm_profile: measurement_coded
       - name: RET
         role: genomic
         entity_concept:
@@ -52,4 +83,12 @@ groups:
           label: RET (ret proto-oncogene) gene variant measurement
         value_concept:
           name: genomic_value_group
-        cdm_profile: observation_coded
+          class_uri: OmopEnum
+          enum_members:
+            - concept_id: 9191
+              label: genomic_positive
+            - concept_id: 9189
+              label: genomic_negative
+            - concept_id: 4172976
+              label: genomic_equivocal
+        cdm_profile: measurement_coded

@@ -14,8 +14,8 @@ from .result import (
     ConstraintCheck,
     FixedInputUse,
     InputNamespace,
-    VocabularyOracle,
 )
+from .oracle import VocabularyOracle
 
 
 class BindingIssueCode(StrEnum):

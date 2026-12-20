@@ -8,13 +8,22 @@ It gives you a structured, versioned, portable layer for describing which OMOP c
 
 ## Runtime contract owners
 
-| Contract | Public API |
-| --- | --- |
-| Named concepts and value sets | `omop_semantics.runtime.default_valuesets.runtime` |
-| Compiled semantic templates and CDM profiles | `omop_semantics.runtime.OmopSemanticEngine` |
-| YAML shapes, source bindings, projection results, and vocabulary checks | `omop_semantics.projection` |
-| Fallback concepts and reason codes | `omop_semantics.unknowns` |
-| CDM event-field links | `omop_semantics.links` exports `LINK_MECHANISMS`, `LinkMechanism`, and `field_concept_id` |
+| Contract | Public API | Stability |
+| --- | --- | --- |
+| Named concepts and value sets | `omop_semantics.runtime.default_valuesets.runtime` | stable |
+| Value-set runtime classes and the concept-set rule | `omop_semantics.runtime.value_sets` ([contract](docs/valuesets.md#concept-set-contract)) | stable |
+| Compiled semantic templates and CDM profiles | `omop_semantics.runtime.OmopSemanticEngine` | stable |
+| Fallback concepts and reason codes | `omop_semantics.unknowns` | stable |
+| CDM event-field links | `omop_semantics.links` exports `LINK_MECHANISMS`, `LinkMechanism`, and `field_concept_id` | stable |
+| YAML shapes, source bindings, projection results, and vocabulary checks | `omop_semantics.projection` | **provisional** ([why](docs/projection.md#stability)) |
+
+"Stable" follows semantic versioning from 1.0: breaking changes need a major
+release. Shipped concept IDs are corrected when they are wrong or non-standard;
+a correction that changes an ID is released as breaking.
+
+Optional extra: `codegen` (regenerating the committed models from a source
+checkout). The concept audit is a repository script built on omop-alchemy:
+see [Concept Audit](docs/usage/concept-audit.md).
 
 ---
 

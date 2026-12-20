@@ -2,6 +2,17 @@
 
 Semantic projection turns one source record into the OMOP rows it describes. This page uses a cancer diagnosis form to show what a projection produces, and what the result says when a record is incomplete. The [worked examples](projection-examples.md) cover more cases, and [Authoring shapes](projection-authoring.md) describes every field.
 
+## Stability
+
+!!! warning "Provisional in 1.x"
+    `omop_semantics.projection` (shapes, `ShapeBinding`, `ShapeRuntime` and the
+    result models) is **provisional**: it is outside the 1.x semantic-versioning
+    promise and may change in a minor release. Several design questions are
+    still open, and `ShapeBinding` may become a LinkML definition. Pin a minor
+    version (`omop-semantics>=1.0,<1.1`) if
+    you depend on it. The value-set runtime, `UNKNOWN`, links and the shipped
+    concept IDs are stable.
+
 Every projection returns one result per record:
 
 ```text
