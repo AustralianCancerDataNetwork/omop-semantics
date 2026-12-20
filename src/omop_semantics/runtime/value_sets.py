@@ -29,7 +29,7 @@ as a pure read-only semantic access layer.
 import warnings
 from abc import ABC
 from dataclasses import dataclass
-from collections.abc import Collection
+from collections.abc import Collection, Iterator
 from typing import TYPE_CHECKING, Mapping, Protocol, TypeVar
 
 from omop_semantics.schema.generated_models.omop_named_sets import (
@@ -542,6 +542,10 @@ class RuntimeValueSets:
 
     def __getitem__(self, name: str) -> RuntimeValueSet:
         return self._valuesets[name]
+
+    def __iter__(self) -> Iterator[str]:
+        """Iterate value set names, sorted."""
+        return iter(sorted(self._valuesets))
 
     # Hidden from type checkers so typed trees (default_valuesets.pyi) report
     # misspelt names instead of falling back to this dynamic lookup.
