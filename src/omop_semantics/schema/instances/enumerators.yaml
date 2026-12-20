@@ -15,7 +15,7 @@ named_enumerators:
         label: outpatient
       - concept_id: 9201
         label: inpatient
-      - concept_id: 5083
+      - concept_id: 722455
         label: telehealth
       - concept_id: 581476
         label: home_visit
@@ -120,9 +120,9 @@ named_enumerators:
     enum_members:
       - concept_id: 32533
         label: episode_of_care
-      - concept_id: 32528
+      - concept_id: 32942
         label: confined
-      - concept_id: 32677
+      - concept_id: 32943
         label: invasive
       - concept_id: 32944
         label: metastatic
@@ -153,12 +153,12 @@ named_enumerators:
   - name: source_types
     class_uri: OmopEnum
     enum_members:
-      - concept_id: 45754907
-        label: derived_value
-      - concept_id: 32544
-        label: ehr_defined
-      - concept_id: 32545
-        label: ehr_derived
+      - concept_id: 32817
+        label: ehr
+      - concept_id: 32880
+        label: standard_algorithm
+      - concept_id: 32882
+        label: standard_algorithm_from_ehr
       - concept_id: 32838
         label: ehr_prescription
       - concept_id: 32837
@@ -169,8 +169,6 @@ named_enumerators:
         label: ehr_admin_record
       - concept_id: 32834
         label: ehr_outpatient_note
-      - concept_id: 42539609
-        label: rt_care_plan
       - concept_id: 32840
         label: ehr_problem_list
       - concept_id: 4162374
@@ -215,28 +213,29 @@ named_enumerators:
         label: secondary_diagnosis
   - name: encounter_provider_specialty
     class_uri: OmopEnum
+    notes: Standard Provider concepts for encounter specialties.
     enum_members:
-      - concept_id: 35621987
+      - concept_id: 38004509
         label: radonc
-      - concept_id: 4151173
+      - concept_id: 38004507
         label: medonc
-      - concept_id: 4202942
+      - concept_id: 38004462
         label: pall_care
-      - concept_id: 4220638
-        label: dietetitian
-      - concept_id: 4213188
+      - concept_id: 38003690
+        label: dietitian
+      - concept_id: 38004492
         label: occupational_therapist
-      - concept_id: 4010130
+      - concept_id: 38004460
         label: speech_therapist
-      - concept_id: 4221826
+      - concept_id: 38004501
         label: haematologist
-      - concept_id: 4009808
+      - concept_id: 32412
         label: geneticist
-      - concept_id: 17036
+      - concept_id: 38003902
         label: gynaecologist
-      - concept_id: 4143746
+      - concept_id: 38004181
         label: radiation_therapist
-      - concept_id: 4010577
+      - concept_id: 32577
         label: medical_doctor
   - name: body_size_measurements
     class_uri: OmopEnum

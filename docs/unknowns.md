@@ -13,11 +13,11 @@ UNKNOWN["cob"].reason          # → "missing"
 
 ## Catalogue
 
-| Key | Concept ID | Reason |
-|---|---:|---|
-| `generic` | 4129922 | `missing` |
-| `cob` | 40482029 | `missing` |
-| `therapeutic_regimen` | 4207655 | `mapping_failed` |
+| Key | Reason |
+|---|---|
+| `generic` | `missing` |
+| `cob` | `missing` |
+| `therapeutic_regimen` | `mapping_failed` |
 
 `UNKNOWN` is read-only. Each `UnknownValue` is a frozen dataclass with `concept_id`, `label` (the key), and a required `reason`.
 

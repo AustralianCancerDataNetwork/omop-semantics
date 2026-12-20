@@ -10,3 +10,5 @@ jobs:
     uses: AustralianCancerDataNetwork/cava-devops/.github/workflows/build-test.yml@main
     with:
       ty-src: src/ tests/typing
+      # Fail on a stale default_valuesets.pyi before ty reads it.
+      setup-commands: uv run python scripts/generate_runtime_stubs.py --check

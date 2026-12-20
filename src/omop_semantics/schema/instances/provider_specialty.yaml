@@ -39,7 +39,7 @@ ProviderSpecialty_Group:
     - ProviderSpecialty_radonc
     - ProviderSpecialty_medonc
     - ProviderSpecialty_pall_care
-    - ProviderSpecialty_dietetitian
+    - ProviderSpecialty_dietitian
     - ProviderSpecialty_occupational_therapist
     - ProviderSpecialty_speech_therapist
     - ProviderSpecialty_haematologist
@@ -50,56 +50,56 @@ ProviderSpecialty_Group:
   notes: Concept group derived from enum ProviderSpecialty
 ProviderSpecialty_radonc:
   class_uri: OmopConcept
-  concept_id: 35621987
+  concept_id: 38004509
   label: Radonc
   role: provider_specialty
 ProviderSpecialty_medonc:
   class_uri: OmopConcept
-  concept_id: 4151173
+  concept_id: 38004507
   label: Medonc
   role: provider_specialty
 ProviderSpecialty_pall_care:
   class_uri: OmopConcept
-  concept_id: 4202942
+  concept_id: 38004462
   label: Pall Care
   role: provider_specialty
-ProviderSpecialty_dietetitian:
+ProviderSpecialty_dietitian:
   class_uri: OmopConcept
-  concept_id: 4220638
-  label: Dietetitian
+  concept_id: 38003690
+  label: Dietitian
   role: provider_specialty
 ProviderSpecialty_occupational_therapist:
   class_uri: OmopConcept
-  concept_id: 4213188
+  concept_id: 38004492
   label: Occupational Therapist
   role: provider_specialty
 ProviderSpecialty_speech_therapist:
   class_uri: OmopConcept
-  concept_id: 4010130
+  concept_id: 38004460
   label: Speech Therapist
   role: provider_specialty
 ProviderSpecialty_haematologist:
   class_uri: OmopConcept
-  concept_id: 4221826
+  concept_id: 38004501
   label: Haematologist
   role: provider_specialty
 ProviderSpecialty_geneticist:
   class_uri: OmopConcept
-  concept_id: 4009808
+  concept_id: 32412
   label: Geneticist
   role: provider_specialty
 ProviderSpecialty_gynaecologist:
   class_uri: OmopConcept
-  concept_id: 17036
+  concept_id: 38003902
   label: Gynaecologist
   role: provider_specialty
 ProviderSpecialty_radiation_therapist:
   class_uri: OmopConcept
-  concept_id: 4143746
+  concept_id: 38004181
   label: Radiation Therapist
   role: provider_specialty
 ProviderSpecialty_medical_doctor:
   class_uri: OmopConcept
-  concept_id: 4010577
+  concept_id: 32577
   label: Medical Doctor
   role: provider_specialty

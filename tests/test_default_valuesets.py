@@ -14,10 +14,72 @@ from omop_semantics.runtime.value_sets import (
 
 def test_default_valuesets_support_stable_attribute_access() -> None:
     assert runtime.types.disease_episode_types.episode_of_care == 32533
-    assert runtime.types.source_types.ehr_defined == 32544
+    assert runtime.types.source_types.ehr == 32817
     condition_status = runtime.condition_modifiers.condition_status
     assert condition_status.primary_diagnosis == 32902
     assert condition_status.secondary_diagnosis == 32908
+
+
+@pytest.mark.parametrize(
+    ("label", "concept_id"),
+    [
+        ("ehr", 32817),
+        ("standard_algorithm", 32880),
+        ("standard_algorithm_from_ehr", 32882),
+    ],
+)
+def test_source_types_use_standard_type_concepts(label: str, concept_id: int) -> None:
+    assert runtime.types.source_types.exact_mapper()[label] == concept_id
+
+
+def test_source_types_drop_non_standard_ids() -> None:
+    labels = runtime.types.source_types.exact_mapper()
+    for legacy in ("derived_value", "ehr_defined", "ehr_derived", "rt_care_plan"):
+        assert legacy not in labels
+
+
+def test_disease_extent_uses_the_standard_episode_concepts() -> None:
+    episode_types = runtime.types.disease_episode_types
+    assert (episode_types.confined, episode_types.invasive, episode_types.metastatic) == (
+        32942,
+        32943,
+        32944,
+    )
+
+
+def test_telehealth_uses_the_standard_visit_id() -> None:
+    visits = runtime.visits.visit_modalities
+    assert visits.exact_mapper() == {
+        "outpatient": 9202,
+        "inpatient": 9201,
+        "telehealth": 722455,
+        "home_visit": 581476,
+    }
+
+
+@pytest.mark.parametrize(
+    ("label", "concept_id"),
+    [
+        ("radonc", 38004509),
+        ("medonc", 38004507),
+        ("pall_care", 38004462),
+        ("dietitian", 38003690),
+        ("occupational_therapist", 38004492),
+        ("speech_therapist", 38004460),
+        ("haematologist", 38004501),
+        ("gynaecologist", 38003902),
+        ("radiation_therapist", 38004181),
+        ("geneticist", 32412),
+        ("medical_doctor", 32577),
+    ],
+)
+def test_encounter_specialties_use_standard_provider_concepts(
+    label: str, concept_id: int
+) -> None:
+    assert (
+        runtime.cancer_procedures.encounter_provider_specialty.exact_mapper()[label]
+        == concept_id
+    )
 
 
 def test_observations_expose_family_history_and_yes_no_concepts() -> None:
@@ -201,11 +263,11 @@ def test_sact_drug_classification_exposes_inclusion_and_exclusion_anchors() -> N
     assert sact.hemonc_supportive_medication == 35807271
     assert sact.parent_ids == {21601386}
     assert sact.excluded_parent_ids == {35807271}
-    assert sact.excluded_parent_mapper() == {
-        "hemonc_supportive_medication": 35807271
-    }
+    assert sact.excluded_parent_mapper() == {"hemonc_supportive_medication": 35807271}
+
 
 def test_radiotherapy_dose_uses_exact_observable_and_absorbed_dose_concepts() -> None:
+    assert runtime.modifiers.modifier_fields.procedure_occurrence_id == 1147082
     modifier = runtime.treatment_modifiers.numeric_procedure_modifiers
     units = runtime.measurements_numeric.radiation_dose_units
 

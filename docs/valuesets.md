@@ -79,10 +79,24 @@ The shipped value sets are defined in `instances/valuesets.yaml`. Current top-le
 | `nlp` | Document type, encoding, and language |
 | `cancer_procedures` | Consult types, provider specialties, governed radiotherapy, cancer-indicating surgery, diagnostic/staging procedures, and location |
 | `sact` | SACT drug inclusion and exclusion anchors |
-| `measurements_numeric` | Body size units and measurements, lab values, smoking, PROMs, performance status |
+| `measurements_numeric` | Body size units and measurements, radiation dose units, lab values, smoking, PROMs, performance status |
 | `staging` | T, N, M, and group stage concepts plus stage edition |
 | `visits` | Visit modalities |
 | `observations` | Demography and SACT concepts, the family-history observation concept, and yes/no answers |
+
+## Value set conventions
+
+All concept IDs in the shipped value sets and registry instances are standard OMOP concepts.
+
+### Source types
+
+`runtime.types.source_types` contains standard Type Concepts, which record the provenance of a CDM record. Records taken from the electronic health record use `ehr` or a more specific EHR member. Records derived by a defined algorithm use `standard_algorithm`, or `standard_algorithm_from_ehr` where the inputs are EHR records.
+
+### Visit modalities and provider specialties
+
+`runtime.visits.visit_modalities.telehealth` is the standard Visit concept Telehealth.
+
+`runtime.cancer_procedures.encounter_provider_specialty` and the provider specialty registry contain standard Provider concepts. `geneticist` is Clinical Genetics and Genomics (MD), and `medical_doctor` is Physician.
 
 ## Loading your own value sets
 

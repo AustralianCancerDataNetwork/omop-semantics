@@ -76,18 +76,17 @@ class _RuntimeSemanticUnit_types_disease_episode_types(RuntimeSemanticUnit):
     stable_disease: int
 
 class _RuntimeSemanticUnit_types_source_types(RuntimeSemanticUnit):
-    derived_value: int
+    ehr: int
     ehr_admin_record: int
-    ehr_defined: int
-    ehr_derived: int
     ehr_drug_admin: int
     ehr_encounter_record: int
     ehr_outpatient_note: int
     ehr_planned_dispensing: int
     ehr_prescription: int
     ehr_problem_list: int
-    rt_care_plan: int
     source_types: RuntimeEnum
+    standard_algorithm: int
+    standard_algorithm_from_ehr: int
 
 class _RuntimeValueSet_treatment_modifiers(RuntimeValueSet):
     treatment_intent: _RuntimeSemanticUnit_treatment_modifiers_treatment_intent
@@ -188,7 +187,7 @@ class _RuntimeSemanticUnit_cancer_procedures_cancer_consult_types(RuntimeSemanti
     pall_care_referral: int
 
 class _RuntimeSemanticUnit_cancer_procedures_encounter_provider_specialty(RuntimeSemanticUnit):
-    dietetitian: int
+    dietitian: int
     encounter_provider_specialty: RuntimeEnum
     geneticist: int
     gynaecologist: int
